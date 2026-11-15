@@ -453,6 +453,8 @@ input, select, textarea { border-radius: 12px; }
 
 /* Aktive Session */
 .sess-topbar-title { font-size: 17px; }
+.sess-ex-timer { font-size: 12px; font-weight: 600; color: var(--accent); margin-top: 1px; min-height: 15px; }
+.sess-ex-timer.done { color: var(--text3); }
 .audio-bell { width: 40px; height: 40px; border-radius: 12px; border: none; background: var(--surface2); color: var(--text2); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .2s; }
 .audio-bell.off { background: var(--red-pale); color: var(--red); }
 .ex-dots { flex-wrap: nowrap; gap: 4px; padding: 10px 16px 14px; }
@@ -515,7 +517,7 @@ input, select, textarea { box-shadow: var(--depth-in); }
 <body>
 <script>
 // ═══ AUDIO SYSTEM — iOS-sicher via Web Audio API + vorgerenderte Puffer ═══
-const BUILD_STAMP = '13.09.2026 · 10:55';
+const BUILD_STAMP = '15.11.2026 · 1';
 
 const _AUDIO = {
   ctx: null,
@@ -532,13 +534,10 @@ const _AUDIO = {
   },
 
   // iOS: 'ambient' erlaubt Mischen mit Musik anderer Apps statt sie zu unterbrechen
-  _ambientSet: false,
   setAmbient(){
-    if(this._ambientSet) return;
     try{
-      if(navigator.audioSession){
+      if(navigator.audioSession && navigator.audioSession.type !== 'ambient'){
         navigator.audioSession.type = 'ambient';
-        this._ambientSet = true;
       }
     }catch(e){}
   },
@@ -642,6 +641,9 @@ const _AUDIO = {
     }catch(e){}
   }
 };
+
+// Sofort beim Laden setzen — bevor irgendein Ton oder Video startet
+_AUDIO.setAmbient();
 
 // Beim ersten Touch: AudioContext erstellen + Puffer laden.
 // Danach NICHT mehr anfassen, sonst unterbricht iOS laufende Musik.
@@ -769,6 +771,7 @@ function playSound(id){
     <div>
       <div class="sess-topbar-title" id="sess-title">Upper B</div>
       <div class="sess-topbar-sub" id="sess-timer-elapsed">00:00</div>
+      <div class="sess-ex-timer" id="sess-ex-timer"></div>
     </div>
     <div style="display:flex;gap:8px;align-items:center;">
       <div style="display:flex;align-items:center;gap:8px;">
@@ -1820,42 +1823,54 @@ function getWarmupTotal(exName){
 // ── Absoluter Timer (läuft nach Background-Pause korrekt weiter) ──
 let TIMER_TARGET_MS = null; // Date.now() + seconds*1000
 
+function timerSecondsLeft(){
+  // aufrunden: "90" steht die volle erste Sekunde, Ende exakt bei 0
+  return Math.max(0, Math.ceil((TIMER_TARGET_MS - Date.now()) / 1000));
+}
+
+function runTimerLoop(type){
+  clearInterval(AS.timerInterval);
+  AS.timerInterval = setInterval(() => {
+    if(!document.getElementById('timer-sec')){
+      clearInterval(AS.timerInterval);
+      return;
+    }
+    if(!TIMER_TARGET_MS){ clearInterval(AS.timerInterval); return; }
+    AS.timerRemaining = timerSecondsLeft();
+    updateTimerDisplay();
+    if(TIMER_TARGET_MS - Date.now() <= 0){
+      clearInterval(AS.timerInterval);
+      timerDone(type);
+    }
+  }, 250);
+}
+
 function startTimer(seconds, label, type){
   clearInterval(AS.timerInterval);
   TIMER_TARGET_MS = Date.now() + seconds * 1000;
   AS.timerRemaining = seconds;
   AS.timerTotal = seconds;
   AS.timerType = type;
+  AS._timerLabel = label;
   AS._lastTick = null;
   persistAS();
   renderTimer(label, type);
-  AS.timerInterval = setInterval(() => {
-    if(!document.getElementById('timer-sec')){
-      clearInterval(AS.timerInterval);
-      return;
-    }
-    const remaining = Math.max(0, Math.round((TIMER_TARGET_MS - Date.now()) / 1000));
-    AS.timerRemaining = remaining;
-    updateTimerDisplay();
-    if(remaining <= 0){
-      clearInterval(AS.timerInterval);
-      timerDone(type);
-    }
-  }, 500); // 500ms für schnellere Reaktion nach Background
+  runTimerLoop(type);
 }
 
 function addTimerTime(delta){
   TIMER_TARGET_MS = (TIMER_TARGET_MS || Date.now()) + delta * 1000;
   AS.timerTotal = Math.max(1, AS.timerTotal + delta);
-  AS.timerRemaining = Math.max(0, Math.round((TIMER_TARGET_MS - Date.now()) / 1000));
+  AS.timerRemaining = timerSecondsLeft();
+  persistAS();
   updateTimerDisplay();
 }
 
 // Wenn App aus Hintergrund zurückkommt: Timer-Stand prüfen
 document.addEventListener('visibilitychange', () => {
   if(document.visibilityState === 'visible' && TIMER_TARGET_MS && AS.timerType){
-    const remaining = Math.round((TIMER_TARGET_MS - Date.now()) / 1000);
-    AS.timerRemaining = Math.max(0, remaining);
+    const remaining = TIMER_TARGET_MS - Date.now();
+    AS.timerRemaining = timerSecondsLeft();
     if(remaining <= 0){
       // Zeit ist abgelaufen während App im Hintergrund war
       clearInterval(AS.timerInterval);
@@ -1911,10 +1926,14 @@ const WakeLock = {
     v.setAttribute('playsinline', '');
     v.setAttribute('muted', '');
     v.setAttribute('loop', '');
+    // Das Attribut allein schaltet ein per Skript erzeugtes Video NICHT stumm —
+    // ein nicht stummes Video übernimmt auf iOS die Tonausgabe und stoppt fremde Musik
+    v.muted = true; v.defaultMuted = true; v.volume = 0;
     v.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;top:0;left:0;z-index:-1;';
     v.src = 'data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQAAAu5tZGF0AAACmQYF//+p3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE1NQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
     document.body.appendChild(v);
     this.videoEl = v;
+    _AUDIO.setAmbient();
     v.play().catch(()=>{});
   },
 
@@ -2129,6 +2148,7 @@ function persistAS(){
   const snap=Object.assign({},AS,{timerInterval:null,elapsedInterval:null});
   snap._savedAt=Date.now();
   snap._title=document.getElementById('sess-title').textContent;
+  snap._timerTarget=TIMER_TARGET_MS||null;
   DB.set('activeSession',snap);
 }
 function clearPersistedAS(){ if(DB.get('activeSession')) DB.set('activeSession',null); }
@@ -2137,14 +2157,28 @@ function restoreAS(){
   if(!snap||!snap.type) return;
   // Älter als 12 h: nicht mehr dieselbe Trainingseinheit
   if(Date.now()-(snap._savedAt||0)>12*60*60*1000){ clearPersistedAS(); return; }
-  Object.assign(AS,snap,{timerInterval:null,elapsedInterval:null,timerType:null,_holdPending:false});
+  Object.assign(AS,snap,{timerInterval:null,elapsedInterval:null});
   if(!AS._startMs) AS._startMs=Date.now()-(AS.elapsedSeconds||0)*1000;
   document.getElementById('sess-title').textContent=snap._title||AS.type;
-  clearInterval(AS.elapsedInterval);
-  AS.elapsedInterval=setInterval(()=>{AS.elapsedSeconds=Math.floor((Date.now()-AS._startMs)/1000);updateElapsed();if(AS.elapsedSeconds%5===0)persistAS();},1000);
+  startElapsedLoop();
   WakeLock.request();
   document.getElementById('session-overlay').classList.add('open');
-  renderSessionBody();
+  // Lief beim Beenden der Seite gerade eine Pause? Dann dort weitermachen.
+  const target=snap._timerTarget, type=snap.timerType;
+  if(target&&type&&target-Date.now()>500){
+    TIMER_TARGET_MS=target;
+    AS.timerRemaining=timerSecondsLeft();
+    AS._lastTick=null;
+    renderTimer(AS._timerLabel||'Pause',type);
+    runTimerLoop(type);
+  } else if(target&&type){
+    // Pause ist in der Zwischenzeit abgelaufen → stiller Übergang zum nächsten Schritt
+    TIMER_TARGET_MS=null; AS._holdPending=false; AS.timerType=null;
+    if(type==='between-ex') nextExercise(); else renderSessionBody();
+  } else {
+    AS.timerType=null; AS._holdPending=false;
+    renderSessionBody();
+  }
   showToast('Laufende Session wiederhergestellt');
 }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') persistAS(); });
@@ -2343,9 +2377,10 @@ function quickStart(type, deload){
   const _ps=getPhaseSettings();
   const _custLabel=(getPlanForPhase(_ps.activePhase)[type]||{}).label;
   document.getElementById('sess-title').textContent = (_custLabel||_dn[type]||type)+(deload?' · Deload':'');
-  clearInterval(AS.elapsedInterval);
   AS._startMs=Date.now();
-  AS.elapsedInterval=setInterval(()=>{AS.elapsedSeconds=Math.floor((Date.now()-AS._startMs)/1000);updateElapsed();if(AS.elapsedSeconds%5===0)persistAS();},1000);
+  AS._exMs={};AS._exLastTick=Date.now();
+  TIMER_TARGET_MS=null;AS.timerType=null;
+  startElapsedLoop();
   _AUDIO.init();
   WakeLock.request();
   document.getElementById('session-overlay').classList.add('open');
@@ -2400,6 +2435,38 @@ function toggleDeload(){
   renderSessionBody();
 }
 
+function fmtClock(sec){
+  return Math.floor(sec/60).toString().padStart(2,'0')+':'+(sec%60).toString().padStart(2,'0');
+}
+// Zeit der aktuellen Übung: läuft ab der ersten Anzeige (inkl. Satzpausen),
+// hält an, sobald alle Arbeitssätze erledigt sind
+function tickExerciseTimer(){
+  const now=Date.now();
+  const last=AS._exLastTick||now;
+  AS._exLastTick=now;
+  const el=document.getElementById('sess-ex-timer');
+  const ex=AS.exercises[AS.exIdx];
+  if(!ex||!AS.warmupDone){ if(el) el.textContent=''; return; }
+  if(!AS._exMs) AS._exMs={};
+  const done=AS.doneSets.filter(s=>s.exIdx===AS.exIdx&&!s.isWarmup&&!s.skipped).length>=ex.sets;
+  if(!done) AS._exMs[AS.exIdx]=(AS._exMs[AS.exIdx]||0)+(now-last);
+  if(el){
+    el.textContent='Übung '+fmtClock(Math.floor((AS._exMs[AS.exIdx]||0)/1000))+(done?' ✓':'');
+    el.classList.toggle('done',done);
+  }
+}
+function startElapsedLoop(){
+  clearInterval(AS.elapsedInterval);
+  const tick=()=>{
+    AS.elapsedSeconds=Math.floor((Date.now()-AS._startMs)/1000);
+    updateElapsed();
+    tickExerciseTimer();
+    if(AS.elapsedSeconds%5===0) persistAS();
+  };
+  AS.elapsedInterval=setInterval(tick,1000);
+  tick();
+}
+
 function updateElapsed(){
   const m=Math.floor(AS.elapsedSeconds/60).toString().padStart(2,'0');
   const s=(AS.elapsedSeconds%60).toString().padStart(2,'0');
@@ -2427,6 +2494,7 @@ function renderSessionBody(){
     finishSession();return;
   }
   const ex=AS.exercises[AS.exIdx];
+  tickExerciseTimer();
   const _sess=getActivePlan()[AS.type]||{type:'upper'};
   const _cEl=document.getElementById('sess-ex-counter');
   if(_cEl) _cEl.textContent=(_sess.type==='zone2'||_sess.type==='leo')?'Cardio':`Übung ${AS.exIdx+1}/${AS.exercises.length}`;
@@ -3598,6 +3666,7 @@ function updateTimerDisplay(){
 
 function timerDone(type){
   TIMER_TARGET_MS=null;
+  AS.timerType=null;
   if(navigator.vibrate) navigator.vibrate([200,100,200,100,200]);
   playBeep();
   // Nach Vorbereitungs-Countdown → Hold-Timer starten
@@ -3616,11 +3685,11 @@ function timerDone(type){
   else{renderSessionBody();}
 }
 
-function skipTimer(){clearInterval(AS.timerInterval);timerDone(AS.timerType);}
+function skipTimer(){clearInterval(AS.timerInterval);const t=AS.timerType;timerDone(t);}
 
 function backFromTimer(){
   clearInterval(AS.timerInterval);
-  TIMER_TARGET_MS=null;
+  TIMER_TARGET_MS=null;AS.timerType=null;
   // Find and remove the last set for current exercise
   for(let i=AS.doneSets.length-1;i>=0;i--){
     if(AS.doneSets[i].exIdx===AS.exIdx){
@@ -4693,6 +4762,7 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   migratePlanVersion();
   applyTheme(DB.get('appTheme')||'light');
   renderHeutePage();renderFullLog();renderPlanPage();loadTimerSettings();
+  updateAudioBell();
   restoreAS();
 });
 </script>
