@@ -517,7 +517,7 @@ input, select, textarea { box-shadow: var(--depth-in); }
 <body>
 <script>
 // ═══ AUDIO SYSTEM — iOS-sicher via Web Audio API + vorgerenderte Puffer ═══
-const BUILD_STAMP = '15.11.2026 · 1';
+const BUILD_STAMP = '30.11.2026 · Loop + Supersatz · 2';
 
 const _AUDIO = {
   ctx: null,
@@ -968,6 +968,7 @@ function playSound(id){
         <div class="field"><label>Pause zw. Sätzen (sek)</label><input type="number" id="set-rest" placeholder="90" value="90" onfocus="this.select()"></div>
         <div class="field"><label>Pause zw. Übungen (sek)</label><input type="number" id="set-rest-ex" placeholder="120" value="120" onfocus="this.select()"></div>
       </div>
+      <div class="field"><label>Pause im Supersatz (sek) · nach jeder Übung, dann Partner</label><input type="number" id="set-rest-ss" placeholder="75" value="75" onfocus="this.select()"></div>
       <button class="btn btn-ghost btn-full" onclick="saveTimerSettings()">Speichern</button>
     </div>
   </div>
@@ -1207,7 +1208,35 @@ function getExBadgeHTML(name){
 
 // ═══ PHASE-SPECIFIC PLANS ═══
 const PHASE_PLANS = {
-  1: { // Block 2 — Lean & Strong (24.08.–11.10.2026)
+  1: { // Loop — Reset ab 01.12.2026 · wochentagsunabhängig: GK A → Rad → GK B → Pause
+    sessions: ['GK A','Cardio','GK B','LeoMoves','Minimum'],
+    loop: ['GK A','Cardio','GK B','LeoMoves'],
+    plan: {
+      'GK A':{day:'Loop',type:'lower',duration:'50–55 min',note:'Paired Sets: nach jeder Übung 60–90 sek, dann Partner · Ringe hochbinden, Rack frei · Bonus nur wenn Zeit: Handstand Wand 5 min, Curls/Trizeps, Waden',exercises:[
+        {name:'Back Squat',target:'3 × 6–10',weight:80,sets:3,reps:'6–10',unit:'kg',rest:150,ssWith:'Facepulls'},
+        {name:'Facepulls',target:'3 × 12–15',weight:15,sets:3,reps:'12–15',unit:'kg',ssWith:'Back Squat'},
+        {name:'Flat Bankdrücken',target:'3 × 6–10',weight:80,sets:3,reps:'6–10',unit:'kg',rest:150,ssWith:'Einarm. Rudern'},
+        {name:'Einarm. Rudern',target:'3 × 8–12 (Flachbank)',weight:32.5,sets:3,reps:'8–12',unit:'kg',ssWith:'Flat Bankdrücken'},
+        {name:'Bulgarian SS',target:'2 × 8–12',weight:15,sets:2,reps:'8–12',unit:'kg/S',isUnilateral:true,ssWith:'Reverse Fly vorgebeugt (Band)'},
+        {name:'Reverse Fly vorgebeugt (Band)',target:'2 × 15',weight:null,sets:2,reps:'15',unit:'band',ssWith:'Bulgarian SS'},
+      ]},
+      'GK B':{day:'Loop',type:'upper',duration:'50–55 min',note:'Erst RDL im Rack, dann Ringe umhängen · Paired Sets 60–90 sek · Ring Dips ab 10 sauberen Wdh mit Weste · Schulter meldet sich → Floor Press statt Dips',exercises:[
+        {name:'RDL',target:'3 × 6–10',weight:85,sets:3,reps:'6–10',unit:'kg',rest:150,ssWith:'Reverse Fly vorgebeugt (Band)'},
+        {name:'Reverse Fly vorgebeugt (Band)',target:'3 × 15',weight:null,sets:3,reps:'15',unit:'band',ssWith:'RDL'},
+        {name:'Chin-ups gewichtet (Ringe)',target:'3 × 5–8',weight:5,sets:3,reps:'5–8',unit:'kg',ssWith:'L-Sit'},
+        {name:'L-Sit',target:'3 × 15 sek',weight:null,sets:3,reps:'15',unit:'sek',ssWith:'Chin-ups gewichtet (Ringe)'},
+        {name:'Ring Dips',target:'3 × 6–10',weight:null,sets:3,reps:'6–10',unit:'reps',ssWith:'TRX Hamstring Curls'},
+        {name:'TRX Hamstring Curls',target:'3 × 10–12',weight:null,sets:3,reps:'10–12',unit:'reps',ssWith:'Ring Dips'},
+        {name:'Liegestütze',target:'2 × bis 1 RIR',weight:null,sets:2,reps:'10–20',unit:'reps'},
+      ]},
+      'Cardio':{label:'Rad',day:'Loop',type:'zone2',duration:'60–90 min',note:'Im Wechsel: Z2 (126–146 bpm) · Sweet Spot 2×20 min bei 174–186 W (88–94 % von FTP 198) · lange Fahrten am Wochenende locker',exercises:[]},
+      'LeoMoves':{label:'Pause',day:'Loop',type:'leo',duration:'—',note:'Frei · optional 10 min Handstand an der Wand oder Mobilität',exercises:[]},
+      'Minimum':{label:'Minimum',day:'bei Zeitnot',type:'upper',duration:'≤ 30 min',optional:true,note:'Pflichtminimum, wenn A oder B nicht reinpasst · 50 Wdh einer Übung, Loop läuft weiter',exercises:[
+        {name:'Chin-ups (Ringe)',target:'50 Wdh gesamt',weight:null,sets:5,reps:'10',unit:'reps'},
+      ]},
+    }
+  },
+  5: { // Archiv: Block 2 — Lean & Strong (24.08.–11.10.2026), nicht mehr in den Tabs
     sessions: ['Pull','Lower','Push','Fullbody','Cardio','LeoMoves'],
     plan: {
       'Pull':{day:'Montag',type:'upper',duration:'60 min',note:'Leise Variante für 5 Uhr · Compounds: Wdh über die Sätze stabil halten, Satz beenden wenn eine Wdh grindet · Isolation ausreizen',exercises:[
@@ -1323,12 +1352,12 @@ const PHASE_PLANS = {
 };
 
 const PHASE_META = {
-  1:{num:1,label:'Block 2 — Lean & Strong',cls:'ph1',color:'#B06E3C',bg:'#FBF1E8',bgDark:'#2A1F16',colorDark:'#C88A52',border:'#B06E3C',
-     period:'7 Wochen · bis 11.10.',weeks:7,
-     ziel:'KFA 21,7 → 19 % · 85,4 → 83,5 kg · MM halten · Squat 95×10 · Incline 32,5×10 · Chin-ups 22er-Cluster · Row 60×10 · RDL 90×10',
-     training:'Pull Mo · Lower Mi · Push Do · Fullbody So · Gravel Di+Fr · Deload Wo 4',
-     ernaehrung:'Krafttag –400 kcal · Radtag –500 · Ruhetag –700 · 175 g Protein',
-     progression:'Doppelprogression: Satz 1+2 am oberen Ende → Last +5 %'},
+  1:{num:1,label:'Loop — Reset',cls:'ph1',color:'#B06E3C',bg:'#FBF1E8',bgDark:'#2A1F16',colorDark:'#C88A52',border:'#B06E3C',
+     period:'8 Wochen · ab 01.12.',weeks:8,
+     ziel:'Einheiten, die stattfinden · Bauchumfang runter · Kraft halten und zurückholen',
+     training:'Loop ohne Wochentage: GK A → Rad → GK B → Pause · Ausfall verschiebt nur den Loop',
+     ernaehrung:'Feste Standardmahlzeiten unter der Woche · am Familientisch zuerst Eiweiß auf den Teller',
+     progression:'Doppelprogression: alle Sätze oben in der Range bei 1–2 RIR → Last hoch'},
   2:{num:2,label:'Kraft-Peak',cls:'ph2',color:'#6B5B8A',bg:'#F2EFF6',bgDark:'#221E2A',colorDark:'#8B7BA8',border:'#6B5B8A',
      period:'8 Wochen',weeks:8,
      ziel:'Bankdrücken 92–95 kg · Squat 95–100 kg',
@@ -1368,7 +1397,8 @@ function phColor(m){ return isDark() && m.colorDark ? m.colorDark : m.color; }
 // ═══ PHASE STORAGE ═══
 // Wird erhöht, wenn PHASE_PLANS inhaltlich ersetzt wird.
 // Beim Wechsel werden veraltete eigene Anpassungen der betroffenen Phase verworfen.
-const PLAN_VERSION = 'block2-2026-08';
+const PLAN_VERSION = 'loop-2026-12';
+const LOOP_START = '2026-12-01';
 
 function migratePlanVersion(){
   const ps = DB.get('phaseSettings');
@@ -1380,11 +1410,34 @@ function migratePlanVersion(){
     delete ps.customPlans[1];
     if(Object.keys(ps.customPlans).length === 0) delete ps.customPlans;
   }
+  // Loop-Reset: Phase 1 aktiv schalten, Start am 01.12.
+  ps.activePhase = 1;
+  ps.startDate = LOOP_START;
+  ps.durationWeeks = PHASE_META[1].weeks;
   ps.planVersion = PLAN_VERSION;
   DB.set('phaseSettings', ps);
-  if(cleared > 0){
-    setTimeout(()=>showToast(`Neuer Plan geladen · ${cleared} alte Anpassung${cleared>1?'en':''} ersetzt`), 800);
+  setTimeout(()=>showToast('Loop-Plan geladen'+(cleared>0?` · ${cleared} alte Anpassung${cleared>1?'en':''} ersetzt`:'')), 800);
+}
+
+// ═══ LOOP ═══
+// Nächste Einheit im wochentagsunabhängigen Loop aus dem Verlauf ableiten
+function loopNextSession(){
+  const ps=getPhaseSettings();
+  const loop=PHASE_PLANS[ps.activePhase].loop;
+  if(!loop) return null;
+  const sessions=[...getData().sessions]
+    .filter(s=>loop.includes(s.type))
+    .sort((a,b)=>(new Date(b.date)-new Date(a.date))||((b.id||0)-(a.id||0)));
+  if(sessions.length===0) return loop[0];
+  const last=sessions[0];
+  const i=loop.indexOf(last.type);
+  const next=loop[(i+1)%loop.length];
+  // Pausentag wird selten geloggt: ist der letzte Eintrag ≥ 2 Tage her, ist die Pause erledigt
+  if(PHASE_PLANS[ps.activePhase].plan[next]?.type==='leo'){
+    const days=Math.floor((new Date(localDateStr())-new Date(last.date))/86400000);
+    if(days>=2) return loop[(i+2)%loop.length];
   }
+  return next;
 }
 
 function getPhaseSettings(){
@@ -2223,8 +2276,9 @@ function renderHeutePage(){
 
   // Geplante Kraft-Sessions dieser Woche
   const ps=getPhaseSettings();
-  const plannedSessions=PHASE_PLANS[ps.activePhase].sessions.filter(s=>!s.startsWith('Zone')&&!s.startsWith('Cardio')&&s!=='LeoMoves'&&s!=='Functional');
-  const weekTarget=plannedSessions.length;
+  const plannedSessions=PHASE_PLANS[ps.activePhase].sessions.filter(s=>!s.startsWith('Zone')&&!s.startsWith('Cardio')&&s!=='LeoMoves'&&s!=='Functional'&&!(PHASE_PLANS[ps.activePhase].plan[s]||{}).optional);
+  // Loop: 2 Krafteinheiten je 4 Tage → im Schnitt 3–4 pro Woche
+  const weekTarget=PHASE_PLANS[ps.activePhase].loop?3:plannedSessions.length;
 
   // Pro Tag max. +1 zählen (egal wie viele Sessions an einem Tag)
   const weekTrainingDays=new Set(
@@ -2286,13 +2340,14 @@ function renderSessionButtons(){
   const sessions=PHASE_PLANS[ps.activePhase].sessions;
   const activePlan=getPlanForPhase(ps.activePhase);
   const isCardioSess=s=>s.startsWith('Zone')||s.startsWith('Cardio')||s==='LeoMoves'||s==='Functional';
+  const loopNext=loopNextSession();
   const card=s=>{
     const plan=activePlan[s]||{};
     const kind=plan.type==='leo'?'mobility':(isCardioSess(s)?'cardio':'strength');
-    const today=isPlannedToday(plan.day);
+    const today=loopNext?loopNext===s:isPlannedToday(plan.day);
     const sub=[plan.day,plan.duration&&plan.duration!=='—'?plan.duration:''].filter(Boolean).join(' · ');
     return `<button class="sess-quick-btn sqb-${kind}${today?' today':''}" data-s="${esc(s)}" onclick="askDeload(this.dataset.s)">
-      <div class="sqb-top"><span class="sqb-icon">${ICONS[kind]}</span>${today?'<span class="sqb-badge">Heute</span>':''}</div>
+      <div class="sqb-top"><span class="sqb-icon">${ICONS[kind]}</span>${today?`<span class="sqb-badge">${loopNext?'Als Nächstes':'Heute'}</span>`:''}</div>
       <div class="sess-quick-btn-label">${esc(sessDisplayName(s))}</div>
       <div class="sess-quick-btn-sub">${esc(sub)}</div>
     </button>`;
@@ -2366,12 +2421,15 @@ function quickStart(type, deload){
   const exs=JSON.parse(JSON.stringify(plan.exercises));
   AS.exercises=deload?applyDeload(exs):exs;
   AS.exIdx=0;AS.setIdx=0;AS.doneSets=[];
+  // Supersatz-Paare: gleiche Satzanzahl erzwingen (auch für ältere Plan-Anpassungen)
+  AS.exercises.forEach((e,i)=>{const p=ssPartnerIdx(i);if(p>i){const n=Math.max(e.sets,AS.exercises[p].sets);e.sets=n;AS.exercises[p].sets=n;}});
   AS.clusterCount=0;AS.clusterRepsLog=[];
   AS.elapsedSeconds=0;AS.sessionNotes='';
   AS.warmupDone=false;AS.cooldownShown=false;
   AS.warmupSetsPhase={};AS._uniSide='links';AS._uniLeft=null;
   AS._uniRightDone=false;AS._uniLeftReps=0;AS._uniLeftWeight=null;
   AS._holdSek=30;AS._holdPending=false;AS._cardioData=null;AS._band=null;AS._markWarmup=false;
+  AS._ssPrevIdx=null;
   const _dn={'Zone 2':'Cardio','Cardio':'Cardio','LeoMoves':'Funktional','Functional':'Funktional'};
   setTimeout(updateAudioBell, 50);
   const _ps=getPhaseSettings();
@@ -2675,6 +2733,7 @@ function renderSessionBody(){
         <div style="flex:1;">
           <div class="curr-ex-name">${ex.name}</div>
           <div class="curr-ex-target">${ex.target}</div>
+          ${(()=>{const p=ssPartnerIdx(AS.exIdx);if(p<0)return'';const left=exSetsLeft(p);return `<div style="margin-top:5px;font-size:11px;color:var(--indigo);background:var(--surface3);border:1px solid var(--indigo);padding:3px 8px;border-radius:6px;display:inline-block;">⇄ Supersatz mit ${esc(AS.exercises[p].name)}${left>0?' · '+left+' offen':' · fertig'}</div>`;})()}
           ${getExBadgeHTML(ex.name)}
           ${(()=>{const ps=getPhaseSettings();const v=getVariation(ps.activePhase,AS.type,ex.name);return v?`<div style="margin-top:5px;font-size:11px;color:var(--blue);background:var(--blue-pale);padding:3px 8px;border-radius:6px;display:inline-block;">↻ ${v}</div>`:''})()}
           ${getLastSessionHTML(ex.name)}
@@ -2974,6 +3033,8 @@ function renderCardioScreen(){
           <div class="field">
             <label>Art</label>
             <select id="cardio-type">
+              <option value="Indoor">Indoor (Rolle)</option>
+              <option value="Gravel">Gravel</option>
               <option value="Rennrad">Rennrad</option>
               <option value="Laufen">Laufen</option>
               <option value="Springseil">Springseil</option>
@@ -3093,6 +3154,7 @@ function finishClusterSet(){
   const totalReps=AS.clusterRepsLog.reduce((a,b)=>a+b,0);
   AS.doneSets.push({exIdx:AS.exIdx,weight:null,band:(ex&&ex.unit==='band'?(AS._band||null):null),reps:AS.clusterRepsLog.join('+')+'='+totalReps,rir:''});
   AS.clusterCount=0;AS.clusterRepsLog=[];
+  if(ssPartnerIdx(AS.exIdx)>=0){ afterWorkSet(); return; }
   const settings=getSettings();
   const exSets=AS.doneSets.filter(s=>s.exIdx===AS.exIdx&&!s.isWarmup);
   if(exSets.length>=ex.sets){
@@ -3122,18 +3184,22 @@ function getLastBand(exName){
 // Erst exakter Name; nur wenn nirgends vorhanden, Fallback auf das erste Wort
 // (sonst trifft z.B. "DB Floor Press" auf "Incline DB Press").
 function findLastExerciseSets(exName, pred){
-  const sessions=[...getData().sessions]
-    .filter(s=>s.type===AS.type&&!s.isDeload&&s.exercises)
+  const all=[...getData().sessions]
+    .filter(s=>!s.isDeload&&s.exercises)
     .sort((a,b)=>new Date(b.date)-new Date(a.date));
   const n=exName.toLowerCase();
   const first=n.split(' ')[0];
   const matchers=[e=>(e.name||'').toLowerCase()===n, e=>(e.name||'').toLowerCase().includes(first)];
+  // Erst gleicher Session-Typ, dann jede Session (neue Loop-Einheiten haben noch keinen eigenen Verlauf)
+  const pools=[all.filter(s=>s.type===AS.type), all];
   for(const m of matchers){
-    for(const s of sessions){
-      const ex=s.exercises.find(m);
-      if(!ex) continue;
-      const ws=(ex.sets||[]).filter(pred);
-      if(ws.length>0) return ws;
+    for(const pool of pools){
+      for(const s of pool){
+        const ex=s.exercises.find(m);
+        if(!ex) continue;
+        const ws=(ex.sets||[]).filter(pred);
+        if(ws.length>0) return ws;
+      }
     }
   }
   return null;
@@ -3245,14 +3311,60 @@ function setDone(){
   AS.doneSets.push({exIdx:AS.exIdx,weight:parseFloat(w)||null,band:_bandUsed,reps:repsToLog,rir:_isWU?'WU':rir,isWarmup:_isWU});
   AS._markWarmup=false;
 
-  const exSets=AS.doneSets.filter(s=>s.exIdx===AS.exIdx);
-  const settings=getSettings();
-  const workSets=exSets.filter(s=>!s.isWarmup);
-  if(workSets.length>=ex.sets){
-    renderLastSetDecision();
-  } else {
-    startTimer(settings.restBetweenSets,'Pause zwischen Sätzen','set');
+  // Aufwärmsätze wechseln nie in den Supersatz
+  if(_isWU){ startTimer(setRestFor(ex),'Pause zwischen Sätzen','set'); return; }
+  afterWorkSet();
+}
+
+// ═══ SUPERSATZ ═══
+// Partner-Index: nur gültig, wenn beide Übungen aufeinander verweisen und direkt nebeneinander stehen
+function ssPartnerIdx(i){
+  const ex=AS.exercises[i];
+  if(!ex||!ex.ssWith) return -1;
+  for(const j of [i-1,i+1]){
+    const p=AS.exercises[j];
+    if(p&&p.name===ex.ssWith&&p.ssWith===ex.name) return j;
   }
+  return -1;
+}
+// Offene Arbeitssätze einer Übung; übersprungen zählt als erledigt
+function exSetsLeft(i){
+  const ex=AS.exercises[i];
+  if(!ex) return 0;
+  const mine=AS.doneSets.filter(s=>s.exIdx===i);
+  if(mine.some(s=>s.skipped)) return 0;
+  return Math.max(0, ex.sets-mine.filter(s=>!s.isWarmup).length);
+}
+function setRestFor(ex){ return (ex&&ex.rest)||getSettings().restBetweenSets; }
+function ssRest(){ return getSettings().restSuperset||75; }
+function resetExTransient(){
+  AS.clusterCount=0;AS.clusterRepsLog=[];
+  AS._band=null;AS._markWarmup=false;AS._uniSide='links';AS._uniLeft=null;
+  AS._uniRightDone=false;AS._uniLeftReps=0;AS._uniLeftWeight=null;
+}
+
+// Nach jedem Arbeitssatz: zum Supersatz-Partner wechseln, normale Satzpause oder Abschluss
+function afterWorkSet(){
+  AS._ssPrevIdx=null;
+  const cur=AS.exIdx, ex=AS.exercises[cur];
+  const p=ssPartnerIdx(cur);
+  if(p>=0){
+    if(exSetsLeft(p)>0){
+      AS._ssPrevIdx=cur;
+      AS.exIdx=p;
+      resetExTransient();
+      startTimer(ssRest(),'Supersatz → '+AS.exercises[p].name,'set');
+      return;
+    }
+    if(exSetsLeft(cur)>0){ startTimer(setRestFor(ex),'Pause zwischen Sätzen','set'); return; }
+    // Paar komplett → Entscheidung bei der hinteren Übung, „Weiter" führt hinter das Paar
+    AS.exIdx=Math.max(cur,p);
+    resetExTransient();
+    renderLastSetDecision();
+    return;
+  }
+  if(exSetsLeft(cur)<=0) renderLastSetDecision();
+  else startTimer(setRestFor(ex),'Pause zwischen Sätzen','set');
 }
 
 function renderLastSetDecision(){
@@ -3268,8 +3380,12 @@ function renderLastSetDecision(){
     <div class="ex-dots">${dotsHTML}</div>
     <div style="margin:0 16px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:16px;overflow:hidden;">
       <div style="padding:14px 16px;border-bottom:1px solid var(--border);background:var(--bg3);">
-        <div style="font-size:12px;color:var(--text2);margin-bottom:2px;">${ex.name}</div>
-        <div style="font-size:16px;font-weight:600;">✓ ${exSets.length} Sätze abgeschlossen</div>
+        ${(()=>{const p=ssPartnerIdx(AS.exIdx);
+          if(p<0) return `<div style="font-size:12px;color:var(--text2);margin-bottom:2px;">${esc(ex.name)}</div>
+        <div style="font-size:16px;font-weight:600;">✓ ${exSets.length} Sätze abgeschlossen</div>`;
+          const a=AS.exercises[Math.min(p,AS.exIdx)], b=AS.exercises[Math.max(p,AS.exIdx)];
+          return `<div style="font-size:12px;color:var(--text2);margin-bottom:2px;">⇄ ${esc(a.name)} + ${esc(b.name)}</div>
+        <div style="font-size:16px;font-weight:600;">✓ Supersatz abgeschlossen</div>`;})()}
       </div>
       <div style="padding:14px 16px;">
         <div style="font-size:13px;color:var(--text2);margin-bottom:14px;">Wie weiter?</div>
@@ -3304,7 +3420,7 @@ function getAllKnownExercises(){
   // Sammle alle einzigartigen Übungen aus allen Phasen und Sessions
   const seen = new Set();
   const result = [];
-  [1,2,3,4].forEach(phase=>{
+  Object.keys(PHASE_PLANS).forEach(phase=>{
     const plan=PHASE_PLANS[phase].plan;
     Object.values(plan).forEach(sess=>{
       (sess.exercises||[]).forEach(ex=>{
@@ -3445,6 +3561,14 @@ function startHoldTimer(){
 function addExtraSet(){
   // Add one more set to this exercise virtually
   const ex=AS.exercises[AS.exIdx];
+  const p=ssPartnerIdx(AS.exIdx);
+  if(p>=0){
+    // Supersatz: beide Übungen bekommen einen Satz mehr, Runde startet bei der ersten
+    ex.sets++; AS.exercises[p].sets++;
+    AS.exIdx=Math.min(AS.exIdx,p); resetExTransient();
+    startTimer(ssRest(),'Extra-Runde → '+AS.exercises[AS.exIdx].name,'set');
+    return;
+  }
   ex.sets++;
   const settings=getSettings();
   startTimer(settings.restBetweenSets,'Pause vor Extra-Satz','set');
@@ -3484,7 +3608,7 @@ function uniToggleBtnHTML(ex){
   if(!ex.isUnilateral) return '';
   const on=uniActive(ex);
   return `<button type="button" onclick="toggleUniMode()" style="flex-shrink:0;padding:3px 9px;border-radius:20px;cursor:pointer;font-family:var(--font);font-size:11px;font-weight:600;
-    border:1px solid ${on?'var(--green)':'var(--border2)'};background:${on?'var(--green-pale)':'var(--surface2)'};color:${on?'var(--green)':'var(--text3)'};">L/R ${on?'an':'aus'}</button>`;
+    border:1px solid ${on?'var(--green)':'var(--border2)'};background:${on?'var(--green-pale)':'var(--surface2)'};color:${on?'var(--green)':'var(--text3)'};">Links/Rechts ${on?'an':'aus'}</button>`;
 }
 
 function uniSideDone(){
@@ -3516,14 +3640,8 @@ function uniSideDone(){
     });
     AS._uniSide='links';
     AS._uniLeft=null;
-    // Weiter wie setDone
-    const workSets=AS.doneSets.filter(s=>s.exIdx===AS.exIdx&&!s.isWarmup);
-    const settings=getSettings();
-    if(workSets.length>=ex.sets){
-      renderLastSetDecision();
-    } else {
-      startTimer(settings.restBetweenSets,'Pause zwischen Sätzen','set');
-    }
+    // Weiter wie setDone (inkl. Supersatz-Wechsel)
+    afterWorkSet();
   }
 }
 
@@ -3667,6 +3785,7 @@ function updateTimerDisplay(){
 function timerDone(type){
   TIMER_TARGET_MS=null;
   AS.timerType=null;
+  AS._ssPrevIdx=null;
   if(navigator.vibrate) navigator.vibrate([200,100,200,100,200]);
   playBeep();
   // Nach Vorbereitungs-Countdown → Hold-Timer starten
@@ -3690,6 +3809,8 @@ function skipTimer(){clearInterval(AS.timerInterval);const t=AS.timerType;timerD
 function backFromTimer(){
   clearInterval(AS.timerInterval);
   TIMER_TARGET_MS=null;AS.timerType=null;
+  // Supersatz-Wechsel rückgängig: der letzte Satz gehört zur vorherigen Übung
+  if(AS._ssPrevIdx!=null){ AS.exIdx=AS._ssPrevIdx; AS._ssPrevIdx=null; resetExTransient(); }
   // Find and remove the last set for current exercise
   for(let i=AS.doneSets.length-1;i>=0;i--){
     if(AS.doneSets[i].exIdx===AS.exIdx){
@@ -3709,6 +3830,7 @@ function backFromTimer(){
 
 function nextExercise(){
   clearInterval(AS.timerInterval);
+  AS._ssPrevIdx=null;
   AS.exIdx++;AS.setIdx=0;AS.clusterCount=0;AS.clusterRepsLog=[];
   AS._band=null;AS._markWarmup=false;AS._uniRightDone=false;AS._uniLeftReps=0;AS._uniLeftWeight=null;
   renderSessionBody();
@@ -4282,11 +4404,17 @@ function renderPlanSessions(phaseNum){
   el.innerHTML = sessions.map(key => {
     const p = plan[key]; if(!p) return '';
     const color = typeColors[p.type]||'var(--text3)';
+    const _grp = exGroups(p.exercises);
+    const _gOf = i => _grp.findIndex(gr=>gr.includes(i));
     const exRows = p.exercises.length > 0 ? p.exercises.map((ex,i) => {
       const variation=getVariation(phaseNum,key,ex.name);
-      const isFirst=i===0;
-      const isLast=i===p.exercises.length-1;
-      return `<div style="display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:0.5px solid var(--border);">
+      const isFirst=_gOf(i)===0;
+      const isLast=_gOf(i)===_grp.length-1;
+      const pair=_grp[_gOf(i)].length===2;
+      const ssLine = pair
+        ? `<div style="font-size:10px;color:var(--indigo);margin-top:2px;">⇄ Supersatz mit ${esc(ex.ssWith)}</div>`
+        : (ex.ssWith?`<div style="font-size:10px;color:var(--amber);margin-top:2px;">⚠ Supersatz-Partner fehlt oder steht nicht daneben</div>`:'');
+      return `<div style="display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:0.5px solid var(--border);${pair?'border-left:3px solid var(--indigo);padding-left:6px;':''}">
         <div style="display:flex;flex-direction:column;gap:2px;flex-shrink:0;">
           <button onclick="${isFirst?'':` moveExercise(${phaseNum},'${key}',${i},-1)`}" style="background:none;border:none;padding:2px 4px;cursor:${isFirst?'default':'pointer'};color:${isFirst?'var(--text3)':'var(--text2)'};font-size:14px;line-height:1;opacity:${isFirst?'0.25':'1'};">↑</button>
           <button onclick="${isLast?'':` moveExercise(${phaseNum},'${key}',${i},1)`}" style="background:none;border:none;padding:2px 4px;cursor:${isLast?'default':'pointer'};color:${isLast?'var(--text3)':'var(--text2)'};font-size:14px;line-height:1;opacity:${isLast?'0.25':'1'};">↓</button>
@@ -4295,6 +4423,7 @@ function renderPlanSessions(phaseNum){
           <div style="font-size:13px;font-weight:500;">${ex.name}</div>
           <div style="font-size:11px;color:var(--text2);font-family:var(--mono);margin-top:1px;">${ex.target}${ex.weight?` · ${ex.weight} ${ex.unit}`:''}</div>
           ${variation?`<div style="font-size:10px;color:var(--blue);margin-top:2px;">↻ ${variation}</div>`:''}
+          ${ssLine}
         </div>
         <button onclick="deleteExercise(${phaseNum},'${key}',${i})" style="background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;padding:4px;line-height:1;flex-shrink:0;">✕</button>
       </div>`;
@@ -4413,6 +4542,15 @@ function addExercise(phaseNum, sessionKey){
 
 function _showExSheet(phaseNum, sessionKey, exIdx, ex){
   _clusterOn = null; _uniOn = null;
+  const _all = getExercisesForSession(phaseNum, sessionKey);
+  const _others = _all.map((e,i)=>({e,i})).filter(o=>o.i!==exIdx);
+  // aktueller Partner: verweist gegenseitig und steht direkt daneben
+  let _curPartner = null;
+  if(exIdx!==null && ex.ssWith){
+    for(const j of [exIdx-1, exIdx+1]){ const p=_all[j]; if(p && p.name===ex.ssWith && p.ssWith===ex.name) _curPartner=j; }
+  }
+  _ssOn = _curPartner!==null;
+  const _defPartner = _curPartner!==null ? _curPartner : (exIdx===null ? (_all.length-1) : (exIdx+1<_all.length ? exIdx+1 : exIdx-1));
   const overlay = document.createElement('div');
   overlay.id = 'ex-editor-overlay';
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:900;display:flex;align-items:flex-end;padding:12px 10px 0;';
@@ -4454,9 +4592,27 @@ function _showExSheet(phaseNum, sessionKey, exIdx, ex){
       <div style="flex:1;font-size:14px;font-weight:500;">Links / Rechts</div>
       <button id="ee-uni-toggle" onclick="toggleUniBtn()" style="padding:6px 16px;border-radius:8px;border:1px solid ${ex.isUnilateral?'var(--green)':'var(--border2)'};background:${ex.isUnilateral?'var(--green)':'var(--bg3)'};color:${ex.isUnilateral?'var(--on-accent)':'var(--text2)'};font-size:13px;cursor:pointer;">${ex.isUnilateral?'AN':'AUS'}</button>
     </div>
-    <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:0.5px solid var(--border);margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:0.5px solid var(--border);">
       <div style="flex:1;font-size:14px;font-weight:500;">Cluster-Set</div>
       <button id="ee-cluster-toggle" onclick="toggleClusterBtn()" style="padding:6px 16px;border-radius:8px;border:1px solid ${ex.isCluster?'var(--indigo)':'var(--border2)'};background:${ex.isCluster?'var(--indigo)':'var(--bg3)'};color:${ex.isCluster?'var(--on-accent)':'var(--text2)'};font-size:13px;cursor:pointer;">${ex.isCluster?'AN':'AUS'}</button>
+    </div>
+    <div style="padding:12px 0;border-top:0.5px solid var(--border);">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="flex:1;font-size:14px;font-weight:500;">Supersatz</div>
+        <button id="ee-ss-toggle" onclick="toggleSsBtn()" ${_others.length===0?'disabled':''} style="padding:6px 16px;border-radius:8px;border:1px solid ${_ssOn?'var(--indigo)':'var(--border2)'};background:${_ssOn?'var(--indigo)':'var(--bg3)'};color:${_ssOn?'var(--on-accent)':'var(--text2)'};font-size:13px;cursor:pointer;">${_ssOn?'AN':'AUS'}</button>
+      </div>
+      ${_others.length===0?`<div style="font-size:11px;color:var(--text3);margin-top:6px;">Erst eine zweite Übung anlegen.</div>`:`
+      <div id="ee-ss-pick" style="display:${_ssOn?'block':'none'};margin-top:10px;">
+        <div class="field" style="margin-bottom:4px;"><label>Welche Übung als Supersatz?</label>
+          <select id="ee-ss-partner">
+            ${_others.map(o=>`<option value="${o.i}" ${o.i===_defPartner?'selected':''}>${esc(o.e.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div style="font-size:11px;color:var(--text3);line-height:1.5;">Partner wird direkt dahinter einsortiert und übernimmt die Satzanzahl · im Training nach jedem Satz Wechsel mit „Pause im Supersatz"</div>
+      </div>`}
+    </div>
+    <div class="field" style="padding-top:12px;border-top:0.5px solid var(--border);margin-bottom:14px;"><label>Satzpause (sek) · leer = Standard</label>
+      <input type="number" id="ee-rest" value="${ex.rest||''}" placeholder="${getSettings().restBetweenSets}" inputmode="numeric" style="text-align:center;" onfocus="this.select()">
     </div>
 
     <div style="display:flex;gap:10px;">
@@ -4471,6 +4627,35 @@ function _showExSheet(phaseNum, sessionKey, exIdx, ex){
 
 let _clusterOn = null;
 let _uniOn = null;
+let _ssOn = false;
+
+function toggleSsBtn(){
+  const btn = document.getElementById('ee-ss-toggle');
+  const pick = document.getElementById('ee-ss-pick');
+  if(!btn || !pick) return;
+  _ssOn = !_ssOn;
+  btn.textContent = _ssOn ? 'AN' : 'AUS';
+  btn.style.background = _ssOn ? 'var(--indigo)' : 'var(--bg3)';
+  btn.style.color = _ssOn ? 'var(--on-accent)' : 'var(--text2)';
+  btn.style.borderColor = _ssOn ? 'var(--indigo)' : 'var(--border2)';
+  pick.style.display = _ssOn ? 'block' : 'none';
+  if(_ssOn){
+    // Direkt nach dem Partner fragen
+    const sel = document.getElementById('ee-ss-partner');
+    if(sel){ sel.focus(); try{ sel.showPicker && sel.showPicker(); }catch(e){} }
+  }
+}
+
+// Übungen in Gruppen zerlegen: Supersatz-Paare bleiben zusammen
+function exGroups(exs){
+  const groups=[];
+  for(let i=0;i<exs.length;i++){
+    const a=exs[i], b=exs[i+1];
+    if(b && a.ssWith===b.name && b.ssWith===a.name){ groups.push([i,i+1]); i++; }
+    else groups.push([i]);
+  }
+  return groups;
+}
 
 function toggleUniBtn(){
   const btn = document.getElementById('ee-uni-toggle');
@@ -4508,17 +4693,42 @@ function saveExerciseEdit(phaseNum, sessionKey, exIdx){
   const uniBtn = document.getElementById('ee-uni-toggle');
   const isUnilateral = _uniOn !== null ? _uniOn : uniBtn?.textContent.trim() === 'AN';
   _uniOn = null;
+  const rest = parseInt(document.getElementById('ee-rest')?.value)||null;
+  const ssSel = document.getElementById('ee-ss-partner');
+  const ssPartner = (_ssOn && ssSel) ? parseInt(ssSel.value) : null;
+  _ssOn = false;
 
   // Build target string
   const target = isCluster ? `${sets} Sets Cluster` : `${sets} × ${reps}${weight?' · '+weight+' '+unit:''}`;
 
   const exs = getExercisesForSession(phaseNum, sessionKey);
-  const newEx = {name, target, weight, sets, reps, unit, isCluster, isUnilateral: isUnilateral||false};
+  const oldEx = exIdx === null ? null : exs[exIdx];
+  const oldName = oldEx ? oldEx.name : null;
+  // Weitere Felder der Übung (z.B. Notizen) bleiben erhalten
+  const newEx = Object.assign({}, oldEx||{}, {name, target, weight, sets, reps, unit, isCluster, isUnilateral: isUnilateral||false});
+  if(rest) newEx.rest = rest; else delete newEx.rest;
+  delete newEx.ssWith;
 
   if(exIdx === null){
     exs.push(newEx);
   } else {
     exs[exIdx] = newEx;
+  }
+  // Bisherige Supersatz-Verknüpfung lösen
+  if(oldName) exs.forEach(e=>{ if(e!==newEx && e.ssWith===oldName) delete e.ssWith; });
+  // Neue Verknüpfung setzen und Partner direkt dahinter einsortieren
+  if(ssPartner !== null && !isNaN(ssPartner) && exs[ssPartner] && exs[ssPartner] !== newEx){
+    const partner = exs[ssPartner];
+    if(partner.ssWith) exs.forEach(e=>{ if(e!==partner && e.name===partner.ssWith && e.ssWith===partner.name) delete e.ssWith; });
+    partner.ssWith = newEx.name;
+    newEx.ssWith = partner.name;
+    // Supersatz-Partner haben immer dieselbe Satzanzahl
+    if(partner.sets !== newEx.sets){
+      partner.sets = newEx.sets;
+      if(partner.target) partner.target = String(partner.target).replace(/^\s*\d+/, String(newEx.sets));
+    }
+    exs.splice(exs.indexOf(partner), 1);
+    exs.splice(exs.indexOf(newEx)+1, 0, partner);
   }
 
   saveCustomExercises(phaseNum, sessionKey, exs);
@@ -4533,19 +4743,23 @@ function saveExerciseEdit(phaseNum, sessionKey, exIdx){
 
 function moveExercise(phaseNum, sessionKey, exIdx, direction){
   const exs = getExercisesForSession(phaseNum, sessionKey);
-  const newIdx = exIdx + direction;
-  if(newIdx < 0 || newIdx >= exs.length) return;
-  // Swap
-  const tmp = exs[exIdx];
-  exs[exIdx] = exs[newIdx];
-  exs[newIdx] = tmp;
+  // Supersatz-Paare wandern als Block
+  const groups = exGroups(exs);
+  const g = groups.findIndex(gr=>gr.includes(exIdx));
+  const t = g + direction;
+  if(g < 0 || t < 0 || t >= groups.length) return;
+  [groups[g], groups[t]] = [groups[t], groups[g]];
+  const reordered = groups.flat().map(i=>exs[i]);
+  exs.length = 0; exs.push(...reordered);
   saveCustomExercises(phaseNum, sessionKey, exs);
   renderPlanSessions(phaseNum);
 }
 
 function deleteExercise(phaseNum, sessionKey, exIdx){
   const exs = getExercisesForSession(phaseNum, sessionKey);
+  const gone = exs[exIdx] ? exs[exIdx].name : null;
   exs.splice(exIdx, 1);
+  if(gone) exs.forEach(e=>{ if(e.ssWith===gone) delete e.ssWith; });
   saveCustomExercises(phaseNum, sessionKey, exs);
   showToast('Übung entfernt');
   renderPlanSessions(phaseNum);
@@ -4665,11 +4879,12 @@ function loadTimerSettings(){
   const s=getSettings();
   document.getElementById('set-rest').value=s.restBetweenSets;
   document.getElementById('set-rest-ex').value=s.restBetweenEx;
+  document.getElementById('set-rest-ss').value=s.restSuperset||75;
   const key=DB.get('anthropicApiKey')||'';
   document.getElementById('set-api-key').value=key?'sk-ant-***gespeichert***':'';
 }
 function saveTimerSettings(){
-  const s=Object.assign({},getSettings(),{restBetweenSets:parseInt(document.getElementById('set-rest').value)||90,restBetweenEx:parseInt(document.getElementById('set-rest-ex').value)||120});
+  const s=Object.assign({},getSettings(),{restBetweenSets:parseInt(document.getElementById('set-rest').value)||90,restBetweenEx:parseInt(document.getElementById('set-rest-ex').value)||120,restSuperset:parseInt(document.getElementById('set-rest-ss').value)||75});
   saveSettings(s);showToast('Timer gespeichert ✓');
 }
 function saveApiKey(){
