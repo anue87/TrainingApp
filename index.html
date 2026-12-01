@@ -517,7 +517,7 @@ input, select, textarea { box-shadow: var(--depth-in); }
 <body>
 <script>
 // ═══ AUDIO SYSTEM — iOS-sicher via Web Audio API + vorgerenderte Puffer ═══
-const BUILD_STAMP = '30.11.2026 · Loop + Supersatz · 2';
+const BUILD_STAMP = '01.12.2026 · Supersatz-Auswahl';
 
 const _AUDIO = {
   ctx: null,
@@ -2781,6 +2781,28 @@ function getKnownExercises(){
   return [...names].sort((a,b)=>a.localeCompare(b,'de'));
 }
 
+// Vorlage (Sätze/Wdh/Einheit) aus den Plänen + letztes Gewicht aus der Historie
+function findExerciseTemplate(name){
+  let tpl=null;
+  try{
+    Object.keys(PHASE_PLANS).forEach(p=>{
+      const plan=getPlanForPhase(p);
+      Object.keys(plan).forEach(k=>{
+        (plan[k].exercises||[]).forEach(e=>{ if(!tpl && e.name===name) tpl=e; });
+      });
+    });
+  }catch(e){}
+  let weight=tpl&&tpl.weight||null;
+  try{
+    const last=getLastSessionSets(name);
+    if(last && last.sets.length){
+      const ws=last.sets.filter(st=>st.weight);
+      if(ws.length) weight=ws[ws.length-1].weight;
+    }
+  }catch(e){}
+  return {tpl, weight};
+}
+
 // Übernimmt bekannte Werte, wenn eine Übung aus der Liste gewählt wird
 function onPickKnownExercise(){
   const sel=document.getElementById('addex-known');
@@ -4550,7 +4572,6 @@ function _showExSheet(phaseNum, sessionKey, exIdx, ex){
     for(const j of [exIdx-1, exIdx+1]){ const p=_all[j]; if(p && p.name===ex.ssWith && p.ssWith===ex.name) _curPartner=j; }
   }
   _ssOn = _curPartner!==null;
-  const _defPartner = _curPartner!==null ? _curPartner : (exIdx===null ? (_all.length-1) : (exIdx+1<_all.length ? exIdx+1 : exIdx-1));
   const overlay = document.createElement('div');
   overlay.id = 'ex-editor-overlay';
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:900;display:flex;align-items:flex-end;padding:12px 10px 0;';
@@ -4560,7 +4581,13 @@ function _showExSheet(phaseNum, sessionKey, exIdx, ex){
     <div style="width:36px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 16px;"></div>
     <div style="font-size:17px;font-weight:600;margin-bottom:16px;">${isNew?'Übung hinzufügen':'Übung bearbeiten'}</div>
 
-    <div class="field"><label>Name</label>
+    <div class="field" style="margin-bottom:10px;"><label>Aus bekannten Übungen</label>
+      <select id="ee-known" onchange="onPickPlanKnown()" style="font-size:16px;">
+        <option value="">— auswählen —</option>
+        ${getKnownExercises().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="field"><label>Name (oder eigene Übung)</label>
       <input type="text" id="ee-name" value="${esc(ex.name)}" placeholder="z.B. Flat Bankdrücken" onfocus="this.select()">
     </div>
 
@@ -4599,17 +4626,21 @@ function _showExSheet(phaseNum, sessionKey, exIdx, ex){
     <div style="padding:12px 0;border-top:0.5px solid var(--border);">
       <div style="display:flex;align-items:center;gap:12px;">
         <div style="flex:1;font-size:14px;font-weight:500;">Supersatz</div>
-        <button id="ee-ss-toggle" onclick="toggleSsBtn()" ${_others.length===0?'disabled':''} style="padding:6px 16px;border-radius:8px;border:1px solid ${_ssOn?'var(--indigo)':'var(--border2)'};background:${_ssOn?'var(--indigo)':'var(--bg3)'};color:${_ssOn?'var(--on-accent)':'var(--text2)'};font-size:13px;cursor:pointer;">${_ssOn?'AN':'AUS'}</button>
+        <button id="ee-ss-toggle" onclick="toggleSsBtn()" style="padding:6px 16px;border-radius:8px;border:1px solid ${_ssOn?'var(--indigo)':'var(--border2)'};background:${_ssOn?'var(--indigo)':'var(--bg3)'};color:${_ssOn?'var(--on-accent)':'var(--text2)'};font-size:13px;cursor:pointer;">${_ssOn?'AN':'AUS'}</button>
       </div>
-      ${_others.length===0?`<div style="font-size:11px;color:var(--text3);margin-top:6px;">Erst eine zweite Übung anlegen.</div>`:`
       <div id="ee-ss-pick" style="display:${_ssOn?'block':'none'};margin-top:10px;">
-        <div class="field" style="margin-bottom:4px;"><label>Welche Übung als Supersatz?</label>
-          <select id="ee-ss-partner">
-            ${_others.map(o=>`<option value="${o.i}" ${o.i===_defPartner?'selected':''}>${esc(o.e.name)}</option>`).join('')}
+        <div class="field" style="margin-bottom:6px;"><label>Welche Übung als Supersatz?</label>
+          <select id="ee-ss-partner" onchange="onSsPartnerChange()" style="font-size:16px;">
+            ${_others.length?`<optgroup label="In dieser Einheit">${_others.map(o=>`<option value="i:${o.i}" ${_curPartner!==null&&o.i===_curPartner?'selected':''}>${esc(o.e.name)}</option>`).join('')}</optgroup>`:''}
+            <optgroup label="Alle bekannten Übungen">${getKnownExercises().filter(n=>!_all.some(e=>e.name===n)).map(n=>`<option value="n:${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>
+            <option value="new" ${_others.length===0?'selected':''}>+ Neue Übung eingeben …</option>
           </select>
         </div>
-        <div style="font-size:11px;color:var(--text3);line-height:1.5;">Partner wird direkt dahinter einsortiert und übernimmt die Satzanzahl · im Training nach jedem Satz Wechsel mit „Pause im Supersatz"</div>
-      </div>`}
+        <div class="field" id="ee-ss-new-wrap" style="margin-bottom:6px;display:${_others.length===0?'block':'none'};"><label>Name der neuen Partner-Übung</label>
+          <input type="text" id="ee-ss-new" placeholder="z.B. Hammer Curls" style="font-size:16px;">
+        </div>
+        <div style="font-size:11px;color:var(--text3);line-height:1.5;">Übungen aus anderen Einheiten oder neue werden als Partner direkt dahinter angelegt · Partner übernimmt die Satzanzahl · im Training nach jedem Satz Wechsel mit „Pause im Supersatz"</div>
+      </div>
     </div>
     <div class="field" style="padding-top:12px;border-top:0.5px solid var(--border);margin-bottom:14px;"><label>Satzpause (sek) · leer = Standard</label>
       <input type="number" id="ee-rest" value="${ex.rest||''}" placeholder="${getSettings().restBetweenSets}" inputmode="numeric" style="text-align:center;" onfocus="this.select()">
@@ -4628,6 +4659,27 @@ function _showExSheet(phaseNum, sessionKey, exIdx, ex){
 let _clusterOn = null;
 let _uniOn = null;
 let _ssOn = false;
+
+function onPickPlanKnown(){
+  const val=document.getElementById('ee-known').value;
+  if(!val) return;
+  document.getElementById('ee-name').value=val;
+  const {tpl,weight}=findExerciseTemplate(val);
+  if(tpl){
+    if(tpl.sets) document.getElementById('ee-sets').value=tpl.sets;
+    if(tpl.reps) document.getElementById('ee-reps').value=tpl.reps;
+    if(tpl.unit) document.getElementById('ee-unit').value=tpl.unit;
+    const uniOn=document.getElementById('ee-uni-toggle').textContent.trim()==='AN';
+    if(!!tpl.isUnilateral!==uniOn) toggleUniBtn();
+  }
+  if(weight) document.getElementById('ee-weight').value=weight;
+}
+function onSsPartnerChange(){
+  const v=document.getElementById('ee-ss-partner').value;
+  const w=document.getElementById('ee-ss-new-wrap');
+  w.style.display = v==='new' ? 'block' : 'none';
+  if(v==='new') document.getElementById('ee-ss-new').focus();
+}
 
 function toggleSsBtn(){
   const btn = document.getElementById('ee-ss-toggle');
@@ -4695,7 +4747,10 @@ function saveExerciseEdit(phaseNum, sessionKey, exIdx){
   _uniOn = null;
   const rest = parseInt(document.getElementById('ee-rest')?.value)||null;
   const ssSel = document.getElementById('ee-ss-partner');
-  const ssPartner = (_ssOn && ssSel) ? parseInt(ssSel.value) : null;
+  const ssVal = (_ssOn && ssSel) ? ssSel.value : null;
+  const ssNewName = ssVal==='new' ? (document.getElementById('ee-ss-new').value||'').trim() : (ssVal&&ssVal.startsWith('n:') ? ssVal.slice(2) : '');
+  if(ssVal==='new' && !ssNewName){ showToast('Name der Partner-Übung fehlt'); return; }
+  if(ssNewName && ssNewName===name){ showToast('Partner muss eine andere Übung sein'); return; }
   _ssOn = false;
 
   // Build target string
@@ -4716,9 +4771,25 @@ function saveExerciseEdit(phaseNum, sessionKey, exIdx){
   }
   // Bisherige Supersatz-Verknüpfung lösen
   if(oldName) exs.forEach(e=>{ if(e!==newEx && e.ssWith===oldName) delete e.ssWith; });
+  // Partner bestimmen: aus der Einheit, sonst neu anlegen (Vorlage aus Plänen/Historie)
+  let partner = null;
+  if(ssVal && ssVal.startsWith('i:')){
+    const pi = parseInt(ssVal.slice(2));
+    // Index bezieht sich auf die Liste vor dem Speichern; beim Hinzufügen bleibt sie gleich
+    partner = exs[pi] || null;
+  } else if(ssNewName){
+    partner = exs.find(e=>e!==newEx && e.name===ssNewName) || null;
+    if(!partner){
+      const {tpl,weight} = findExerciseTemplate(ssNewName);
+      const pReps = (tpl&&tpl.reps)||'10–12', pUnit=(tpl&&tpl.unit)||'kg';
+      partner = {name:ssNewName, sets:sets, reps:pReps, unit:pUnit, weight:weight||null,
+        target:`${sets} × ${pReps}${weight?' · '+weight+' '+pUnit:''}`,
+        isCluster:false, isUnilateral:!!(tpl&&tpl.isUnilateral)};
+      exs.push(partner);
+    }
+  }
   // Neue Verknüpfung setzen und Partner direkt dahinter einsortieren
-  if(ssPartner !== null && !isNaN(ssPartner) && exs[ssPartner] && exs[ssPartner] !== newEx){
-    const partner = exs[ssPartner];
+  if(partner && partner !== newEx){
     if(partner.ssWith) exs.forEach(e=>{ if(e!==partner && e.name===partner.ssWith && e.ssWith===partner.name) delete e.ssWith; });
     partner.ssWith = newEx.name;
     newEx.ssWith = partner.name;
