@@ -517,7 +517,7 @@ input, select, textarea { box-shadow: var(--depth-in); }
 <body>
 <script>
 // ═══ AUDIO SYSTEM — iOS-sicher via Web Audio API + vorgerenderte Puffer ═══
-const BUILD_STAMP = '01.12.2026 · Supersatz-Auswahl';
+const BUILD_STAMP = '03.12.2026 · Supersatz in der Session';
 
 const _AUDIO = {
   ctx: null,
@@ -2838,6 +2838,9 @@ function onPickKnownExercise(){
 }
 
 function openAddExerciseSheet(){
+  // Darf die laufende Übung zum Supersatz werden? Nur wenn sie noch Sätze offen hat und keinen Partner
+  const _cur = AS.exercises[AS.exIdx];
+  const _curOk = !!(_cur && AS.exIdx < AS.exercises.length && exSetsLeft(AS.exIdx) > 0 && ssPartnerIdx(AS.exIdx) < 0);
   const overlay=document.createElement('div');
   overlay.id='add-ex-overlay';
   overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:960;display:flex;align-items:flex-end;';
@@ -2876,12 +2879,43 @@ function openAddExerciseSheet(){
       <div class="field"><label>Startgewicht</label><input type="number" id="addex-weight" placeholder="—" step="0.5" inputmode="decimal" style="font-size:16px;text-align:center;"></div>
     </div>
 
-    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);margin-bottom:16px;cursor:pointer;">
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);margin-bottom:12px;cursor:pointer;">
       <input type="checkbox" id="addex-uni" style="width:18px;height:18px;"> einseitig (links/rechts)
     </label>
 
-    <button class="btn btn-primary btn-full" onclick="confirmAddExercise('next')">Als nächste Übung einfügen</button>
-    <button class="btn btn-full" style="margin-top:8px;background:var(--surface2);color:var(--text);" onclick="confirmAddExercise('end')">Ans Ende der Session</button>
+    <div class="field" style="margin-bottom:10px;padding-top:12px;border-top:0.5px solid var(--border);">
+      <label>Supersatz</label>
+      <select id="addex-ss" onchange="onAddExSsChange()" style="font-size:16px;">
+        <option value="none">Kein Supersatz</option>
+        ${_curOk?`<option value="cur">Mit laufender Übung: ${esc(_cur.name)}</option>`:''}
+        <option value="pair">Neues Paar: zweite Übung dazu</option>
+      </select>
+    </div>
+    <div id="addex-ss-cur-hint" style="display:none;font-size:11px;color:var(--text3);line-height:1.5;margin:-4px 0 12px;">Wird direkt hinter ${_cur?esc(_cur.name):''} eingefügt und übernimmt deren Satzanzahl (${_cur?_cur.sets:''}). Nach dem nächsten Satz wechselt die App automatisch.</div>
+    <div id="addex-pair" style="display:none;margin-bottom:12px;padding:10px 12px;border:1px solid var(--indigo);border-radius:12px;">
+      <div class="field" style="margin-bottom:8px;"><label>Zweite Übung aus bekannten</label>
+        <select id="addex-known2" onchange="onPickKnownExercise2()" style="font-size:16px;">
+          <option value="">— auswählen —</option>
+          ${getKnownExercises().map(n=>`<option value="${n.replace(/"/g,'&quot;')}">${esc(n)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field" style="margin-bottom:8px;"><label>Name zweite Übung</label>
+        <input type="text" id="addex-name2" placeholder="z.B. Hammer Curls" style="font-size:16px;">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <div class="field"><label>Wdh</label><input type="text" id="addex-reps2" value="10–12" style="font-size:16px;text-align:center;"></div>
+        <div class="field"><label>Einheit</label>
+          <select id="addex-unit2" style="font-size:16px;">
+            <option value="kg">kg</option><option value="kg/S">kg/S</option><option value="band">Band</option><option value="reps">Wdh</option><option value="sek">Sek</option>
+          </select>
+        </div>
+        <div class="field"><label>Gewicht</label><input type="number" id="addex-weight2" placeholder="—" step="0.5" inputmode="decimal" style="font-size:16px;text-align:center;"></div>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-top:6px;">Beide Übungen bekommen dieselbe Satzanzahl wie oben.</div>
+    </div>
+
+    <button class="btn btn-primary btn-full" id="addex-btn-next" onclick="confirmAddExercise('next')">Als nächste Übung einfügen</button>
+    <button class="btn btn-full" id="addex-btn-end" style="margin-top:8px;background:var(--surface2);color:var(--text);" onclick="confirmAddExercise('end')">Ans Ende der Session</button>
     <button class="btn btn-ghost btn-full" style="margin-top:8px;" onclick="document.getElementById('add-ex-overlay').remove()">Abbrechen</button>
   </div>`;
   overlay.addEventListener('click',e=>{ if(e.target===overlay) overlay.remove(); });
@@ -2889,10 +2923,36 @@ function openAddExerciseSheet(){
   setTimeout(()=>{const n=document.getElementById('addex-name'); if(n) n.focus();},150);
 }
 
+function onAddExSsChange(){
+  const v=document.getElementById('addex-ss').value;
+  document.getElementById('addex-pair').style.display = v==='pair' ? 'block' : 'none';
+  document.getElementById('addex-ss-cur-hint').style.display = v==='cur' ? 'block' : 'none';
+  // Mit laufender Übung gibt es nur eine sinnvolle Position: direkt dahinter
+  document.getElementById('addex-btn-end').style.display = v==='cur' ? 'none' : '';
+  document.getElementById('addex-btn-next').textContent = v==='cur' ? 'Als Supersatz verknüpfen' : (v==='pair' ? 'Paar als Nächstes einfügen' : 'Als nächste Übung einfügen');
+  if(v==='cur'){
+    const cur=AS.exercises[AS.exIdx];
+    if(cur) document.getElementById('addex-sets').value=cur.sets;
+  }
+}
+function onPickKnownExercise2(){
+  const val=document.getElementById('addex-known2').value;
+  if(!val) return;
+  document.getElementById('addex-name2').value=val;
+  const {tpl,weight}=findExerciseTemplate(val);
+  if(tpl){
+    if(tpl.reps) document.getElementById('addex-reps2').value=tpl.reps;
+    if(tpl.unit) document.getElementById('addex-unit2').value=tpl.unit;
+  }
+  if(weight) document.getElementById('addex-weight2').value=weight;
+}
+
 function confirmAddExercise(where){
   const name=(document.getElementById('addex-name').value||'').trim();
   if(!name){ showToast('Name eingeben'); return; }
-  const sets=parseInt(document.getElementById('addex-sets').value)||3;
+  const ssMode=(document.getElementById('addex-ss')||{}).value||'none';
+  let sets=parseInt(document.getElementById('addex-sets').value)||3;
+  if(ssMode==='cur' && AS.exercises[AS.exIdx]) sets=AS.exercises[AS.exIdx].sets;
   const reps=(document.getElementById('addex-reps').value||'10–12').trim();
   const unit=document.getElementById('addex-unit').value;
   const wVal=document.getElementById('addex-weight').value;
@@ -2906,14 +2966,38 @@ function confirmAddExercise(where){
     isUnilateral:isUni
   };
 
+  const toInsert=[newEx];
+  if(ssMode==='pair'){
+    const name2=(document.getElementById('addex-name2').value||'').trim();
+    if(!name2){ showToast('Name der zweiten Übung eingeben'); return; }
+    if(name2===name){ showToast('Zweite Übung muss eine andere sein'); return; }
+    const reps2=(document.getElementById('addex-reps2').value||'10–12').trim();
+    const unit2=document.getElementById('addex-unit2').value;
+    const w2=document.getElementById('addex-weight2').value;
+    const weight2=(unit2==='band'||unit2==='reps'||unit2==='sek')?null:(parseFloat(w2)||null);
+    const ex2={name:name2, sets, reps:reps2, unit:unit2, weight:weight2, target:`${sets} × ${reps2}`, isUnilateral:false};
+    newEx.ssWith=name2; ex2.ssWith=name;
+    toInsert.push(ex2);
+  }
+  if(ssMode==='cur'){
+    const cur=AS.exercises[AS.exIdx];
+    if(!cur || ssPartnerIdx(AS.exIdx)>=0){ showToast('Laufende Übung hat schon einen Partner'); return; }
+    if(cur.name===name){ showToast('Partner muss eine andere Übung sein'); return; }
+    newEx.ssWith=cur.name; cur.ssWith=name;
+    where='next';
+  }
+
   const insertIdx = (where==='next') ? AS.exIdx+1 : AS.exercises.length;
-  AS.exercises.splice(insertIdx, 0, newEx);
+  AS.exercises.splice(insertIdx, 0, ...toInsert);
   // Bereits geloggte Sätze hinter der Einfügestelle nachrücken
-  AS.doneSets.forEach(st=>{ if(st.exIdx>=insertIdx) st.exIdx++; });
+  AS.doneSets.forEach(st=>{ if(st.exIdx>=insertIdx) st.exIdx+=toInsert.length; });
+  try{ persistAS && persistAS(); }catch(e){}
 
   const o=document.getElementById('add-ex-overlay'); if(o) o.remove();
   renderSessionBody();
-  showToast(where==='next' ? `${name} kommt als nächstes` : `${name} ans Ende gesetzt`);
+  if(ssMode==='cur') showToast(`⇄ Supersatz: ${AS.exercises[AS.exIdx].name} + ${name}`);
+  else if(ssMode==='pair') showToast(where==='next' ? `Supersatz ${name} + ${toInsert[1].name} kommt als nächstes` : `Supersatz ${name} + ${toInsert[1].name} ans Ende gesetzt`);
+  else showToast(where==='next' ? `${name} kommt als nächstes` : `${name} ans Ende gesetzt`);
 }
 
 // ═══ WARM-UP / COOL-DOWN SCREENS ═══
