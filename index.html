@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Log.seT">
@@ -517,7 +517,7 @@ input, select, textarea { box-shadow: var(--depth-in); }
 <body>
 <script>
 // ═══ AUDIO SYSTEM — iOS-sicher via Web Audio API + vorgerenderte Puffer ═══
-const BUILD_STAMP = '03.12.2026 · Supersatz in der Session';
+const BUILD_STAMP = '15.12.2026 · Bildschirmsperre, Musik, Tastatur';
 
 const _AUDIO = {
   ctx: null,
@@ -545,9 +545,10 @@ const _AUDIO = {
   init(){
     // ZENTRALE SPERRE: Läuft der Kanal bereits, nichts anfassen.
     // Jeder Zugriff auf audioSession/resume kann sonst fremde Musik stoppen.
+    // Typ immer prüfen: iOS setzt ihn zurück, wenn fremde Musik pausiert/neu gestartet wird
+    this.setAmbient();
     if(this.ctx && this.ctx.state === 'running') return;
     try{
-      this.setAmbient();
       if(!this.ctx){
         this.ctx = new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});
       }
@@ -589,6 +590,7 @@ const _AUDIO = {
 
   // Kompletter Neuaufbau — nötig, wenn iOS den Context nach Unterbrechung killt
   hardReset(){
+    this.setAmbient();
     try{ if(this.ctx && this.ctx.close) this.ctx.close().catch(()=>{}); }catch(e){}
     this.ctx = null;
     this.bufs = {};
@@ -601,6 +603,7 @@ const _AUDIO = {
   tone(freq=880, durMs=140, delayMs=0, vol=0.35){
     try{
       if(!this.ctx) return false;
+      this.setAmbient();
       const t0 = this.ctx.currentTime + delayMs/1000;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -619,6 +622,7 @@ const _AUDIO = {
 
   play(key, delayMs=0){
     if(!this.ctx) return;
+    this.setAmbient(); // vor jedem Ton: nach Musik-Pause wäre sonst der Standardtyp aktiv
     if(!this.bufs[key]){
       // Puffer nicht geladen → Ersatzton erzeugen
       const map = {tick:880, tickHi:1180, end1:660, end2:780, end3:990};
@@ -1933,32 +1937,73 @@ document.addEventListener('visibilitychange', () => {
     } else {
       updateTimerDisplay();
     }
-    // WakeLock neu anfordern (iOS gibt ihn beim Backgrounding frei)
-    WakeLock.request();
   }
 });
+
+// WakeLock bei JEDER Rückkehr neu holen, solange eine Session läuft — nicht nur bei
+// laufendem Pausen-Timer. iOS meldet die Freigabe beim App-Wechsel nicht zuverlässig.
+document.addEventListener('visibilitychange', () => {
+  if(!WakeLock.active) return;
+  if(document.visibilityState === 'hidden') WakeLock.drop();
+  else WakeLock.request(true);
+});
+// Erste Berührung nach Rückkehr: frischer Lock innerhalb der Nutzergeste
+['touchstart','click'].forEach(ev => document.addEventListener(ev, () => {
+  if(!WakeLock.active) return;
+  if(WakeLock.needsRefresh || !WakeLock.hasLock()) WakeLock.request(true);
+}, {passive:true}));
+// Sicherheitsnetz: solange aktiv und sichtbar, jede Minute erneuern
+setInterval(() => {
+  if(WakeLock.active && document.visibilityState === 'visible') WakeLock.request(true);
+}, 60000);
 
 // ── Fix 3: WakeLock — Bildschirm wach halten ──
 const WakeLock = {
   lock: null,
   videoEl: null,
   active: false,
+  needsRefresh: false,
+  _pending: false,
 
-  async request(){
+  hasLock(){
+    return !!(this.lock && !this.lock.released) || !!(this.videoEl && !this.videoEl.paused);
+  },
+
+  // Lock verwerfen, ohne den aktiven Modus zu beenden (App-Wechsel)
+  drop(){
+    const old = this.lock; this.lock = null; this.needsRefresh = true;
+    if(old){ try{ old.release(); }catch(e){} }
+  },
+
+  async request(force=false){
     this.active = true;
+    if(document.visibilityState !== 'visible'){ this.needsRefresh = true; return; }
     // Methode 1: Native WakeLock API (iOS 16.4+, Standalone PWA)
     if('wakeLock' in navigator){
+      if(this._pending) return;
+      // Ohne force einen gültigen Lock behalten (verhindert Release/Request-Kreislauf)
+      if(!force && this.lock && !this.lock.released) return;
+      this._pending = true;
       try {
-        if(this.lock){ try{ await this.lock.release(); }catch(e){} this.lock=null; }
-        this.lock = await navigator.wakeLock.request('screen');
-        this.lock.addEventListener('release', () => {
+        const old = this.lock; this.lock = null;
+        if(old){ try{ old.release(); }catch(e){} }
+        const sentinel = await navigator.wakeLock.request('screen');
+        this.lock = sentinel;
+        this.needsRefresh = false;
+        sentinel.addEventListener('release', () => {
+          if(this.lock !== sentinel) return; // veralteter Lock
           this.lock = null;
           if(this.active && document.visibilityState === 'visible'){
             setTimeout(() => this.request(), 500);
           }
         });
+        this._stopVideoFallback();
         return;
-      } catch(e) {}
+      } catch(e) {
+        console.warn('WakeLock fehlgeschlagen:', e && e.message);
+      } finally {
+        this._pending = false;
+      }
     }
     // Methode 2: Stummes Video-Fallback (ältere iOS-Versionen)
     this._startVideoFallback();
@@ -1966,6 +2011,7 @@ const WakeLock = {
 
   release(){
     this.active = false;
+    this.needsRefresh = false;
     if(this.lock){
       try { this.lock.release(); } catch(e) {}
       this.lock = null;
@@ -5135,6 +5181,72 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   updateAudioBell();
   restoreAS();
 });
+
+// ══ TASTATUR: Eingabefelder über der iOS-Tastatur halten ══
+// iOS verkleinert bei geöffneter Tastatur nur den sichtbaren Bereich (visualViewport),
+// fixierte Overlays/Sheets bleiben sonst dahinter. Lösung: das Overlay, in dem das
+// fokussierte Feld liegt, auf den sichtbaren Bereich zuschneiden und das Feld einscrollen.
+(function(){
+  const vv = window.visualViewport;
+  if(!vv) return;
+  const isField = el => !!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'hidden';
+  let fitted = [];   // [{el, prev:{...}, kids:[{el, prev}]}]
+
+  function fixedOverlaysOf(el){
+    const list = [];
+    for(let n = el.parentElement; n && n !== document.body; n = n.parentElement){
+      const cs = getComputedStyle(n);
+      if(cs.position === 'fixed' && n.offsetHeight >= window.innerHeight * 0.5) list.push(n);
+    }
+    return list;
+  }
+  function restore(){
+    fitted.forEach(f => {
+      Object.assign(f.el.style, f.prev);
+      f.kids.forEach(k => Object.assign(k.el.style, k.prev));
+    });
+    fitted = [];
+  }
+  function apply(){
+    const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    const open = kb > 80;
+    document.documentElement.style.setProperty('--kb', kb + 'px');
+    document.documentElement.style.setProperty('--vvh', vv.height + 'px');
+    document.documentElement.classList.toggle('kb-open', open);
+    const a = document.activeElement;
+    if(!open || !isField(a)){ restore(); return; }
+    const targets = fixedOverlaysOf(a);
+    // Nicht mehr betroffene Overlays zurücksetzen
+    fitted = fitted.filter(f => {
+      if(targets.includes(f.el)) return true;
+      Object.assign(f.el.style, f.prev);
+      f.kids.forEach(k => Object.assign(k.el.style, k.prev));
+      return false;
+    });
+    targets.forEach(o => {
+      let f = fitted.find(x => x.el === o);
+      if(!f){
+        f = { el:o, prev:{ top:o.style.top, bottom:o.style.bottom, height:o.style.height }, kids:[] };
+        Array.from(o.children).forEach(c => f.kids.push({ el:c, prev:{ maxHeight:c.style.maxHeight, overflowY:c.style.overflowY } }));
+        fitted.push(f);
+      }
+      o.style.top = vv.offsetTop + 'px';
+      o.style.height = vv.height + 'px';
+      o.style.bottom = 'auto';
+      f.kids.forEach(k => {
+        k.el.style.maxHeight = Math.max(120, vv.height - 12) + 'px';
+        if(getComputedStyle(k.el).overflowY === 'visible') k.el.style.overflowY = 'auto';
+      });
+    });
+    setTimeout(() => {
+      if(document.activeElement === a){ try{ a.scrollIntoView({ block:'center', behavior:'smooth' }); }catch(e){} }
+    }, 60);
+  }
+  vv.addEventListener('resize', apply);
+  vv.addEventListener('scroll', apply);
+  document.addEventListener('focusin', e => { if(isField(e.target)) setTimeout(apply, 250); });
+  document.addEventListener('focusout', () => setTimeout(apply, 250));
+})();
 </script>
 </body>
 </html>
