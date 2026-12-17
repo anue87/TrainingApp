@@ -617,6 +617,94 @@ label, .hero-eyebrow, .hero-week, .sqb-badge, .timer-label, .between-ex-next, .p
 [data-theme="dark"] .theme-opt-active { color: var(--on-lime); }
 input:focus, select:focus { border-color: var(--text); }
 [data-theme="dark"] input:focus, [data-theme="dark"] select:focus { border-color: var(--lime); }
+/* Karte „Als Nächstes“ */
+.next-card { margin: 4px 16px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 26px; padding: 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px; }
+.nc-top { display: flex; justify-content: space-between; align-items: center; }
+.nc-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--on-lime); background: var(--lime); border-radius: 6px; padding: 3px 7px; }
+[data-theme="dark"] .nc-eyebrow { background: none; color: var(--lime); padding: 0; }
+.nc-meta2 { font-size: 12px; color: var(--text2); }
+.nc-title { font-family: var(--display); font-stretch: 85%; font-size: 36px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+.nc-meta { font-size: 14px; color: var(--text2); margin-top: -4px; }
+.nc-list { border-top: 1px solid var(--border); }
+.nc-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+.nc-row:last-child { border-bottom: 0; }
+.nc-idx { font: 600 11px var(--mono); color: var(--accent); width: 20px; flex-shrink: 0; }
+.nc-name { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nc-name span { color: var(--text3); font-weight: 400; }
+.nc-load { font: 500 13px var(--mono); color: var(--text2); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.nc-start { height: 56px; border-radius: 18px; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 4px; }
+/* Stepper und RIR-Chips im Training */
+.stp { display: flex; align-items: center; height: 62px; background: var(--surface); border: 1px solid var(--border2); border-radius: 16px; overflow: hidden; }
+.stp input { flex: 1; min-width: 0; border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; height: 100%;
+  font-family: var(--display) !important; font-stretch: 88%; font-size: 26px !important; font-weight: 800 !important; text-align: center; }
+.stp button { width: 40px; height: 100%; flex-shrink: 0; border: 0; background: none; font-size: 24px; color: var(--text2); cursor: pointer; }
+.stp button:active { background: var(--surface3); color: var(--text); }
+.g3.g3-to-2 { grid-template-columns: 1fr 1fr !important; }
+.rir-chips { display: grid; grid-template-columns: 34px repeat(6, minmax(0, 1fr)); gap: 6px; align-items: center; margin-top: 10px; }
+.rir-lab { font-size: 11px; font-weight: 600; letter-spacing: .08em; color: var(--text2); }
+.rir-chips button { height: 38px; border-radius: 10px; border: 1px solid var(--border2); background: var(--surface); color: var(--text2); font: 600 14px var(--mono); cursor: pointer; }
+.rir-chips button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+[data-theme="dark"] .rir-chips button.on { background: var(--lime); color: var(--on-lime); border-color: var(--lime); }
+/* ── v3 Layout: Heute ── */
+.loop-wrap { margin: 0 16px 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 14px 10px 12px; box-shadow: var(--shadow-sm); }
+.loop-lab { font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text2); padding: 0 8px 10px; }
+.session-btn-grid.loop-strip { display: flex; gap: 0; padding: 0; margin: 0; align-items: flex-start; }
+.loop-strip .sess-quick-btn { flex: 1; min-width: 0; background: none !important; border: 0 !important; box-shadow: none !important; padding: 4px 2px; display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; text-align: center; }
+.loop-strip .sess-quick-btn + .sess-quick-btn::before { content: ''; position: absolute; left: -10px; top: 21px; width: 20px; height: 1px; background: var(--border2); }
+.loop-strip .sqb-top { display: block; margin: 0; }
+.loop-strip .sqb-icon { width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; background: transparent; border: 1px solid var(--border2); }
+.loop-strip .sqb-icon svg { width: 18px; height: 18px; }
+.loop-strip .sess-quick-btn.today .sqb-icon { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
+.loop-strip .sqb-badge, .loop-strip .sess-quick-btn-sub { display: none; }
+.loop-strip .sess-quick-btn-label { font-family: inherit; font-stretch: normal; font-size: 12px; font-weight: 500; color: var(--text2); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.loop-strip .sess-quick-btn.today .sess-quick-btn-label { color: var(--text); font-weight: 700; }
+.stat-card { text-align: left; padding: 14px 12px; }
+.stat-val { font-size: 26px; line-height: 1; }
+.stat-lbl { font: 600 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; margin-top: 6px; }
+#page-heute .hero { padding: 16px 18px; }
+#page-heute .hero-main { margin: 12px 0; gap: 14px; }
+#page-heute .hero-ring { width: 56px; height: 56px; }
+#page-heute .hero-ring-num { font-size: 22px; }
+#page-heute .hero-title { font-size: 17px; }
+/* ── v3 Layout: Training ── */
+.sess-topbar.v3 { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px; }
+.tb-round { width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--border2); background: var(--surface); color: var(--text2); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.tb-center { text-align: center; min-width: 0; }
+.tb-center .sess-topbar-title { font-size: 13px; font-weight: 600; color: var(--text2); letter-spacing: 0; }
+.tb-times { display: flex; justify-content: center; align-items: baseline; gap: 8px; }
+.tb-times .sess-topbar-sub { font: 600 17px var(--mono); color: var(--text); font-variant-numeric: tabular-nums; margin: 0; }
+.tb-times .sess-ex-timer { margin: 0; min-height: 0; font-size: 11px; }
+.tb-right { display: flex; align-items: center; gap: 8px; }
+.tb-counter { display: none; }
+.ex-dots { padding: 6px 16px 16px; gap: 3px; }
+.ex-dot { background: var(--border2); }
+.curr-ex-card { background: none; border: 0 !important; box-shadow: none !important; overflow: visible; margin-bottom: 8px; }
+.curr-ex-header { border-bottom: 0; padding: 4px 4px 14px; }
+.ex-eyebrow { font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+.curr-ex-name { font-size: 38px; font-weight: 800; font-stretch: 85%; line-height: 1.02; margin-right: 0; }
+.ex-eyebrow { margin-right: 110px; }
+.curr-ex-target { color: var(--text2) !important; font-size: 14px; margin-top: 6px; }
+.sets-left-pill { top: 4px; right: 4px; }
+.curr-ex-body { padding: 0; }
+.curr-ex-body > .set-input-area, .curr-ex-body > .cluster-area { margin-top: 0; background: var(--surface) !important; border: 1px solid var(--border2) !important; border-radius: 24px; padding: 16px; box-shadow: var(--shadow); }
+[data-theme="dark"] .curr-ex-body > .set-input-area { border-color: rgba(198,244,50,.4) !important; }
+.done-sets-list { margin-top: 10px; padding: 0 4px; }
+.done-sets-list .set-done-num { width: 24px; height: 24px; min-width: 24px; border-radius: 12px; background: var(--accent-pale); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+.partner-card { margin: 4px 16px 12px; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 20px; border: 1px dashed var(--border2); background: var(--surface2); }
+.pc-icon { width: 36px; height: 36px; border-radius: 12px; background: var(--surface3); color: var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.pc-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pc-lab { font: 600 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text2); }
+.pc-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-name span { color: var(--text2); font-weight: 400; }
+#sess-body > .btn-ghost { border: 0 !important; background: none !important; box-shadow: none !important; font-size: 14px; padding: 10px; }
+/* ── v3 Layout: Fortschritt ── */
+.prog-hero { padding: 18px; border-radius: 26px; }
+.ph-name { font-size: 14px; font-weight: 600; color: var(--text2); }
+.ph-big { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
+.ph-big #progress-best { font-family: var(--display); font-stretch: 80%; font-size: 52px; font-weight: 800; letter-spacing: -.02em; line-height: 1; color: var(--text) !important; }
+.ph-unit { font-size: 14px; color: var(--text2); }
+.ph-trend { font: 600 13px var(--mono); margin: 4px 0 12px; color: var(--accent); }
+.ph-foot { display: flex; justify-content: space-between; font: 500 11px var(--mono); color: var(--text3); margin-top: 6px; }
 .toast { background: #0A0A0A; color: #FFFFFF; }
 [data-theme="dark"] .toast { background: #F5F6F7; color: #0A0A0A; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -625,7 +713,7 @@ input:focus, select:focus { border-color: var(--text); }
 <body>
 <script>
 // ═══ AUDIO SYSTEM — iOS-sicher via Web Audio API + vorgerenderte Puffer ═══
-const BUILD_STAMP = '17.12.2026 · Redesign Signal (Limette, hell/dunkel)';
+const BUILD_STAMP = '17.12.2026 · Redesign Signal v3 (Layout wie Entwurf)';
 
 const _AUDIO = {
   ctx: null,
@@ -879,18 +967,15 @@ function playSound(id){
 
 <!-- ══ ACTIVE SESSION OVERLAY ══ -->
 <div class="session-overlay" id="session-overlay">
-  <div class="sess-topbar">
-    <div>
+  <div class="sess-topbar v3">
+    <button class="tb-round" onclick="confirmEndSession()" aria-label="Training beenden"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="tb-center">
       <div class="sess-topbar-title" id="sess-title">Upper B</div>
-      <div class="sess-topbar-sub" id="sess-timer-elapsed">00:00</div>
-      <div class="sess-ex-timer" id="sess-ex-timer"></div>
+      <div class="tb-times"><span class="sess-topbar-sub" id="sess-timer-elapsed">00:00</span><span class="sess-ex-timer" id="sess-ex-timer"></span></div>
     </div>
-    <div style="display:flex;gap:8px;align-items:center;">
-      <div style="display:flex;align-items:center;gap:8px;">
-        <div style="font-size:12px;color:var(--text2);" id="sess-ex-counter"></div>
-        <button class="audio-bell" onclick="reactivateAudio()" title="Töne prüfen / reaktivieren"></button>
-        <button class="btn btn-danger" style="padding:8px 12px;font-size:12px;" onclick="confirmEndSession()">Beenden</button>
-      </div>
+    <div class="tb-right">
+      <div id="sess-ex-counter" class="tb-counter"></div>
+      <button class="audio-bell" onclick="reactivateAudio()" title="Töne prüfen / reaktivieren"></button>
     </div>
   </div>
   <div class="sess-body" id="sess-body"></div>
@@ -904,6 +989,19 @@ function playSound(id){
       <div id="today-date" class="header-date"></div>
     </div>
   </div>
+  <div id="next-card"></div>
+  <div class="loop-wrap">
+    <div class="loop-lab">Sessions</div>
+    <div id="session-buttons-dynamic"></div>
+  </div>
+  <div class="sec-label">Diese Woche</div>
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-val" id="stat-sessions">0</div><div class="stat-lbl">Sessions</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-volume">0</div><div class="stat-lbl">Tonnen</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-sets">0</div><div class="stat-lbl">Sätze</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-streak">0</div><div class="stat-lbl">Streak</div></div>
+  </div>
+  <div class="sec-label">Phase</div>
   <div class="hero" id="phase-card" onclick="openPhaseSheet()">
     <div class="hero-top">
       <div id="current-phase-pill" class="hero-eyebrow">Phase 1</div>
@@ -923,15 +1021,6 @@ function playSound(id){
       <div class="hero-bar"><div id="phase-progress-fill"></div></div>
       <span>Details</span>
     </div>
-  </div>
-  <div class="sec-label">Session starten</div>
-  <div id="session-buttons-dynamic"></div>
-  <div class="sec-label">Diese Woche</div>
-  <div class="stats-row">
-    <div class="stat-card"><div class="stat-val" id="stat-sessions">0</div><div class="stat-lbl">Sessions</div></div>
-    <div class="stat-card"><div class="stat-val" id="stat-volume">0</div><div class="stat-lbl">Tonnen</div></div>
-    <div class="stat-card"><div class="stat-val" id="stat-sets">0</div><div class="stat-lbl">Sätze</div></div>
-    <div class="stat-card"><div class="stat-val" id="stat-streak">0</div><div class="stat-lbl">Streak</div></div>
   </div>
   <div class="sec-label">Letzte Sessions</div>
   <div id="recent-log"></div>
@@ -975,16 +1064,12 @@ function playSound(id){
   <div class="page-header"><div class="page-title">Fortschritt</div></div>
   <div class="toggle-row" id="ex-filter"></div>
   <div style="padding:0 16px;margin-bottom:12px;">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <div style="font-size:15px;font-weight:600;" id="progress-ex-name"></div>
-        <div style="font-family:var(--mono);font-size:13px;color:var(--teal-bright);" id="progress-best"></div>
-      </div>
+    <div class="card prog-hero">
+      <div class="ph-name" id="progress-ex-name"></div>
+      <div class="ph-big"><span id="progress-best"></span><span class="ph-unit">Bestwert</span></div>
+      <div class="ph-trend" id="progress-trend"></div>
       <div class="chart-wrap"><canvas id="progress-chart"></canvas></div>
-      <div style="display:flex;justify-content:space-between;margin-top:8px;">
-        <div style="font-size:11px;color:var(--text3);" id="progress-first"></div>
-        <div style="font-size:11px;color:var(--text2);" id="progress-trend"></div>
-      </div>
+      <div class="ph-foot"><span id="progress-first"></span><span>heute</span></div>
     </div>
   </div>
   <div class="sec-label">Bestleistungen</div>
@@ -2507,7 +2592,36 @@ function renderSessionButtons(){
     </button>`;
   };
   const el=document.getElementById('session-buttons-dynamic');
-  if(el) el.innerHTML='<div class="session-btn-grid">'+sessions.map(card).join('')+'</div>';
+  if(el) el.innerHTML='<div class="session-btn-grid loop-strip">'+sessions.map(card).join('')+'</div>';
+  const _ll=document.querySelector('.loop-lab'); if(_ll) _ll.textContent=loopNext?'Loop':'Sessions';
+  try{ renderNextCard(sessions, activePlan, loopNext, isCardioSess); }catch(e){ console.warn('renderNextCard', e); }
+}
+
+// ═══ DESIGN v3: Karte „Als Nächstes“ mit Übungsliste und Start-Button ═══
+function renderNextCard(sessions, activePlan, loopNext, isCardioSess){
+  const host=document.getElementById('next-card'); if(!host) return;
+  const key=loopNext||sessions.find(s=>isPlannedToday((activePlan[s]||{}).day));
+  if(!key){ host.innerHTML=''; return; }
+  const plan=activePlan[key]||{};
+  const exs=plan.exercises||[];
+  const rows=[]; const used=new Set();
+  exs.forEach((ex,i)=>{
+    if(used.has(i)||!ex||!ex.name) return; used.add(i);
+    let partner=null;
+    if(ex.ssWith){const pi=exs.findIndex((e,j)=>!used.has(j)&&e&&e.name===ex.ssWith); if(pi>=0){partner=exs[pi];used.add(pi);}}
+    const load=ex.weight?`${ex.sets||''} × ${ex.weight}${ex.unit==='kg'||!ex.unit?'':' '+ex.unit}`:(ex.sets?`${ex.sets} Sätze`:'');
+    rows.push({name:ex.name,partner:partner&&partner.name,load});
+  });
+  const pairs=rows.filter(r=>r.partner).length;
+  const meta=[exs.length?exs.length+' Übungen':'', pairs?pairs+(pairs===1?' Supersatz-Paar':' Supersatz-Paare'):'', plan.duration&&plan.duration!=='—'?'ca. '+plan.duration:''].filter(Boolean).join(' · ');
+  const list=rows.slice(0,6).map((r,i)=>`<div class="nc-row"><span class="nc-idx">${String.fromCharCode(65+Math.floor(i/26))}${i+1}</span><span class="nc-name">${esc(r.name)}${r.partner?` <span>+ ${esc(r.partner)}</span>`:''}</span><span class="nc-load">${esc(r.load)}</span></div>`).join('');
+  host.innerHTML=`<div class="next-card">
+    <div class="nc-top"><span class="nc-eyebrow">${loopNext?'Als Nächstes':'Heute'}</span><span class="nc-meta2">${esc(plan.day||'')}</span></div>
+    <div class="nc-title">${esc(sessDisplayName(key))}</div>
+    ${meta?`<div class="nc-meta">${esc(meta)}</div>`:''}
+    ${list?`<div class="nc-list">${list}</div>`:''}
+    <button class="btn btn-primary btn-full nc-start" data-s="${esc(key)}" onclick="askDeload(this.dataset.s)"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>Training starten</button>
+  </div>`;
 }
 
 function renderWeekStats(){
@@ -2884,10 +2998,10 @@ function renderSessionBody(){
     <div class="ex-dots">${dotsHTML}</div>
     <div class="curr-ex-card">
       <div class="curr-ex-header">
-        <div style="flex:1;">
+        <div style="flex:1;min-width:0;">
+          <div class="ex-eyebrow">Übung ${AS.exIdx+1} von ${AS.exercises.length}${ssPartnerIdx(AS.exIdx)>=0?' · Supersatz':''}</div>
           <div class="curr-ex-name">${ex.name}</div>
           <div class="curr-ex-target">${ex.target}</div>
-          ${(()=>{const p=ssPartnerIdx(AS.exIdx);if(p<0)return'';const left=exSetsLeft(p);return `<div style="margin-top:5px;font-size:11px;color:var(--indigo);background:var(--surface3);border:1px solid var(--indigo);padding:3px 8px;border-radius:6px;display:inline-block;">⇄ Supersatz mit ${esc(AS.exercises[p].name)}${left>0?' · '+left+' offen':' · fertig'}</div>`;})()}
           ${getExBadgeHTML(ex.name)}
           ${(()=>{const ps=getPhaseSettings();const v=getVariation(ps.activePhase,AS.type,ex.name);return v?`<div style="margin-top:5px;font-size:11px;color:var(--blue);background:var(--blue-pale);padding:3px 8px;border-radius:6px;display:inline-block;">↻ ${v}</div>`:''})()}
           ${getLastSessionHTML(ex.name)}
@@ -2896,10 +3010,13 @@ function renderSessionBody(){
         <div class="sets-left-pill">${setsLeft>0?setsLeft+(setsLeft===1?' Satz':' Sätze')+' übrig':'fertig'}</div>
       </div>
       <div class="curr-ex-body">
-        ${doneSetsHTML}
         ${exWorkSets.length<ex.sets?inputArea:'<div style="color:var(--green);font-size:13px;font-weight:500;padding:8px 0;">✓ Alle Sätze abgeschlossen</div>'}
+        ${doneSetsHTML?`<div class="done-sets-list">${doneSetsHTML}</div>`:''}
       </div>
     </div>
+    ${(()=>{const p=ssPartnerIdx(AS.exIdx);if(p<0)return'';const pe=AS.exercises[p];const left=exSetsLeft(p);
+      return `<div class="partner-card"><span class="pc-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></span>
+        <span class="pc-txt"><span class="pc-lab">Supersatz-Partner · ${left>0?left+' offen':'fertig'}</span><span class="pc-name">${esc(pe.name)} <span>${esc(pe.target||'')}</span></span></span></div>`;})()}
     ${exWorkSets.length>=ex.sets?`
       <div class="finish-btn-wrap">
         ${AS.exIdx<AS.exercises.length-1?
@@ -2909,6 +3026,39 @@ function renderSessionBody(){
         ${AS.exIdx>0?`<button class="btn btn-ghost btn-full" onclick="goBackExercise()" style="margin-top:8px;color:var(--text2);">← Zurück zu ${AS.exercises[AS.exIdx-1].name}</button>`:''}
         <button class="btn btn-ghost btn-full" onclick="openAddExerciseSheet()" style="margin-top:8px;color:var(--accent);">+ Übung einfügen</button>
       </div>`:`${skipBtn}${backBtn}${addBtn}`}`;
+  try{ enhanceSetInputs(); }catch(e){ console.warn('enhanceSetInputs', e); }
+}
+
+// ═══ DESIGN v3: Stepper (−/+) und RIR-Chips um die bestehenden Eingabefelder ═══
+// Rein optisch: die Felder #inp-weight/#inp-reps/#inp-rir bleiben dieselben, die Logik liest sie wie bisher.
+function enhanceSetInputs(){
+  const wrap=(id,step)=>{
+    const inp=document.getElementById(id);
+    if(!inp||inp.disabled||inp.closest('.stp')) return;
+    const box=document.createElement('div'); box.className='stp';
+    const mk=(txt,dir,label)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.setAttribute('aria-label',label);
+      b.onclick=()=>{const cur=parseFloat(inp.value!==''?inp.value:inp.placeholder);const base=isNaN(cur)?0:cur;
+        const nv=Math.max(0,Math.round((base+dir*step)*100)/100);inp.value=nv;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));
+        if(navigator.vibrate) try{navigator.vibrate(8);}catch(e){} };
+      return b;};
+    inp.parentNode.insertBefore(box,inp);
+    box.appendChild(mk('−',-1,'weniger'));box.appendChild(inp);box.appendChild(mk('+',1,'mehr'));
+  };
+  wrap('inp-weight',2.5);
+  wrap('inp-reps',1);
+  const rir=document.getElementById('inp-rir');
+  if(rir&&!rir.disabled&&!document.getElementById('rir-chips')){
+    const cell=rir.parentNode; const grid=cell.parentNode;
+    cell.style.display='none';
+    if(grid&&grid.classList.contains('g3')) grid.classList.add('g3-to-2');
+    const row=document.createElement('div'); row.id='rir-chips'; row.className='rir-chips';
+    const lab=document.createElement('span'); lab.className='rir-lab'; lab.textContent='RIR'; row.appendChild(lab);
+    ['0','1','2','3','4','5'].forEach(v=>{const b=document.createElement('button');b.type='button';b.textContent=v==='5'?'5+':v;
+      if(rir.value===v) b.classList.add('on');
+      b.onclick=()=>{rir.value=v;rir.dispatchEvent(new Event('input',{bubbles:true}));row.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));};
+      row.appendChild(b);});
+    grid.parentNode.insertBefore(row,grid.nextSibling);
+  }
 }
 
 
@@ -5358,3 +5508,4 @@ document.addEventListener('DOMContentLoaded', async ()=>{
 </script>
 </body>
 </html>
+
