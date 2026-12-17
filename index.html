@@ -6,10 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Log.seT">
-<meta name="theme-color" content="#F4F1EC">
+<meta name="theme-color" content="#F3F4EF">
 <title>Log.seT</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Archivo:wdth,wght@75..100,500..800&display=swap');
 
 :root {
   --bg: #F5F3F0;
@@ -511,13 +511,121 @@ input, select, textarea { box-shadow: var(--depth-in); }
 .hero { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 -1px 0 rgba(0,0,0,.12); }
 .sqb-icon { box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 1px 2px rgba(60,45,30,.08); }
 [data-theme="dark"] .sqb-icon { box-shadow: inset 0 1px 0 rgba(255,240,225,.06); }
+/* ══════════ DESIGN v3 · SIGNAL (Limette) ══════════
+   Nur Optik: Farben, Schrift, Flächen. Keine Logik betroffen. */
+:root, :root:not([data-theme="dark"]) {
+  --bg: #F3F4EF; --surface: #FFFFFF; --surface2: #F6F7F3; --surface3: #E8EAE3;
+  --border: rgba(10,10,10,.08); --border2: rgba(10,10,10,.14);
+  --text: #0A0A0A; --text2: #55595E; --text3: #7C8085;
+  --accent: #4D7C0F; --accent-dim: #3F6212; --accent-pale: #EEF8CC;
+  --lime: #C6F432; --on-lime: #0A0A0A; --on-accent: #FFFFFF;
+  --indigo: #5B5BD6; --indigo-pale: #EEEEFC;
+  --amber: #8A6A12; --amber-pale: #F8F1DC;
+  --blue: #0A6E91; --blue-pale: #E4F3F9;
+  --red: #C8321F; --red-pale: #FCEBE8;
+  --cyan: #0B7C77; --cyan-pale: #E2F5F3;
+  --glass-nav: rgba(255,255,255,.9); --glass-head: rgba(243,244,239,.86);
+  --shadow: 0 1px 2px rgba(10,10,10,.05), 0 8px 24px rgba(10,10,10,.06);
+  --shadow-sm: 0 1px 2px rgba(10,10,10,.06);
+  --shadow-lg: 0 -8px 40px rgba(10,10,10,.16);
+  --accent-grad: var(--lime);
+  --depth: inset 0 1px 0 rgba(255,255,255,.9), 0 1px 1px rgba(10,10,10,.04), 0 10px 24px -12px rgba(10,10,10,.14);
+  --depth-press: inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(10,10,10,.08);
+  --depth-in: inset 0 1px 2px rgba(10,10,10,.07), inset 0 0 0 1px rgba(10,10,10,.03);
+  --tile-grad: linear-gradient(180deg, #FFFFFF 0%, #FCFCFA 100%);
+  --display: 'Archivo', 'Inter', -apple-system, sans-serif;
+}
+[data-theme="dark"] {
+  --bg: #050505; --surface: #111213; --surface2: #18191B; --surface3: #232427;
+  --border: rgba(255,255,255,.08); --border2: rgba(255,255,255,.14);
+  --text: #F5F6F7; --text2: #9EA3A8; --text3: #7C8186;
+  --accent: #C6F432; --accent-dim: #A8D61F; --accent-pale: #1C2410;
+  --lime: #C6F432; --on-lime: #0A0A0A; --on-accent: #0A0A0A;
+  --indigo: #9B9BFF; --indigo-pale: #1B1B33;
+  --amber: #E5B94A; --amber-pale: #262012;
+  --blue: #5AC8FA; --blue-pale: #0E2230;
+  --red: #FF6B5B; --red-pale: #2E1512;
+  --cyan: #4FD1C5; --cyan-pale: #0E2422;
+  --glass-nav: rgba(10,10,10,.92); --glass-head: rgba(5,5,5,.86);
+  --shadow: 0 1px 2px rgba(0,0,0,.5), 0 8px 24px rgba(0,0,0,.4);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.5);
+  --shadow-lg: 0 -8px 40px rgba(0,0,0,.7);
+  --depth: inset 0 1px 0 rgba(255,255,255,.05), 0 1px 2px rgba(0,0,0,.6);
+  --depth-press: inset 0 1px 0 rgba(255,255,255,.04), 0 1px 2px rgba(0,0,0,.6);
+  --depth-in: inset 0 1px 2px rgba(0,0,0,.5);
+  --tile-grad: linear-gradient(180deg, #141517 0%, #111213 100%);
+}
+/* Schrift: Archivo für Überschriften und große Zahlen */
+.page-title, .wordmark, .curr-ex-name, .hero-title, .hero-ring-num, .timer-seconds, .stat-val,
+.sess-quick-btn-label, .sec-label, .modal-title, .plan-name, .between-ex-name {
+  font-family: var(--display); font-stretch: 88%;
+}
+.page-title { font-weight: 800; letter-spacing: -.02em; }
+.curr-ex-name { font-size: 28px; letter-spacing: -.02em; line-height: 1.05; }
+.timer-seconds { font-size: 80px; letter-spacing: -.03em; }
+.stat-val { font-weight: 800; letter-spacing: -.01em; }
+.sec-label { font-size: 19px; font-weight: 800; letter-spacing: -.01em; }
+/* Kleine Großbuchstaben-Labels in Mono-Optik */
+label, .hero-eyebrow, .hero-week, .sqb-badge, .timer-label, .between-ex-next, .plan-day {
+  letter-spacing: .08em;
+}
+/* Wortmarke: ".seT" als Markierung */
+.wordmark { font-weight: 700; letter-spacing: -.03em; }
+.wordmark b { color: var(--on-lime); background: var(--lime); border-radius: 7px; padding: 0 5px; margin-left: 2px; font-weight: 800; }
+[data-theme="dark"] .wordmark b { background: none; color: var(--lime); padding: 0; margin-left: 0; }
+/* Hero: dunkle Karte in beiden Modi, Limette als Fortschritt */
+.hero { color: #FFFFFF; }
+[data-theme="dark"] .hero { border: 1px solid rgba(255,255,255,.08); }
+.hero::before { background: radial-gradient(circle, rgba(198,244,50,.20), rgba(198,244,50,0) 70%); }
+.hr-track { stroke: rgba(255,255,255,.12); }
+.hr-fill { stroke: var(--lime); }
+.hero-bar { background: rgba(255,255,255,.12); }
+.hero-bar > div { background: var(--lime); }
+.hero-eyebrow { color: var(--lime); opacity: 1; }
+.hero-week { background: rgba(255,255,255,.1); }
+.hero-sub { opacity: .7; }
+/* Primäraktionen: Limette mit schwarzer Schrift */
+.btn-primary, .toggle-btn.on, .sqb-badge { background: var(--lime); color: var(--on-lime); }
+.btn-primary { font-weight: 700; }
+.btn-primary, .toggle-btn.on { box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 14px -6px rgba(120,160,0,.45); }
+[data-theme="dark"] .btn-primary, [data-theme="dark"] .toggle-btn.on { box-shadow: 0 6px 18px -8px rgba(198,244,50,.45); }
+.btn-ghost, .toggle-btn { box-shadow: none; }
+/* Navigation */
+.nav-btn.active { color: var(--text); }
+.nav-btn.active::before { background: var(--lime); }
+.nav-btn.active svg { color: var(--on-lime); }
+[data-theme="dark"] .nav-btn.active { color: var(--lime); }
+[data-theme="dark"] .nav-btn.active::before { background: rgba(198,244,50,.14); }
+[data-theme="dark"] .nav-btn.active svg { color: var(--lime); }
+/* Session-Kacheln */
+.sess-quick-btn.today { border-color: var(--text); box-shadow: 0 0 0 1px var(--text), var(--depth); }
+[data-theme="dark"] .sess-quick-btn.today { border-color: var(--lime); box-shadow: 0 0 0 1px var(--lime), var(--depth); }
+.sqb-icon { background: var(--surface3); color: var(--text); box-shadow: none !important; }
+.sess-quick-btn.today .sqb-icon { background: var(--lime); color: var(--on-lime); }
+.sqb-cardio .sqb-icon { background: var(--blue-pale); color: var(--blue); }
+.sqb-mobility .sqb-icon { background: var(--surface3); color: var(--text2); }
+/* Fortschritt & Timer */
+.progress-fill { background: var(--accent); }
+[data-theme="dark"] .progress-fill { background: var(--lime); }
+.ex-dot.done { background: var(--text); }
+.ex-dot.active { background: var(--accent); }
+[data-theme="dark"] .ex-dot.done { background: var(--lime); }
+[data-theme="dark"] .ex-dot.active { background: #FFFFFF; }
+.timer-ring-fill, .timer-ring-fill.warmup, .timer-ring-fill.hold { stroke: var(--accent); }
+.curr-ex-target { font-weight: 600; }
+.theme-opt-active { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
+[data-theme="dark"] .theme-opt-active { color: var(--on-lime); }
+input:focus, select:focus { border-color: var(--text); }
+[data-theme="dark"] input:focus, [data-theme="dark"] select:focus { border-color: var(--lime); }
+.toast { background: #0A0A0A; color: #FFFFFF; }
+[data-theme="dark"] .toast { background: #F5F6F7; color: #0A0A0A; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <script>
 // ═══ AUDIO SYSTEM — iOS-sicher via Web Audio API + vorgerenderte Puffer ═══
-const BUILD_STAMP = '15.12.2026 · Bildschirmsperre, Musik, Tastatur';
+const BUILD_STAMP = '17.12.2026 · Redesign Signal (Limette, hell/dunkel)';
 
 const _AUDIO = {
   ctx: null,
@@ -1356,7 +1464,7 @@ const PHASE_PLANS = {
 };
 
 const PHASE_META = {
-  1:{num:1,label:'Loop — Reset',cls:'ph1',color:'#B06E3C',bg:'#FBF1E8',bgDark:'#2A1F16',colorDark:'#C88A52',border:'#B06E3C',
+  1:{num:1,label:'Loop — Reset',cls:'ph1',color:'#4D7C0F',bg:'#EEF8CC',bgDark:'#1C2410',colorDark:'#C6F432',border:'#4D7C0F',
      period:'8 Wochen · ab 01.12.',weeks:8,
      ziel:'Einheiten, die stattfinden · Bauchumfang runter · Kraft halten und zurückholen',
      training:'Loop ohne Wochentage: GK A → Rad → GK B → Pause · Ausfall verschiebt nur den Loop',
@@ -1387,13 +1495,13 @@ function isDark(){ return document.documentElement.getAttribute('data-theme')===
 // Chart-Farben je Theme
 function cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 function chartAccent(){ return cssVar('--accent'); }
-function chartAccentFill(){ return isDark() ? 'rgba(200,138,82,.14)' : 'rgba(176,110,60,.12)'; }
+function chartAccentFill(){ return isDark() ? 'rgba(198,244,50,.14)' : 'rgba(77,124,15,.10)'; }
 function chartAmber(){ return cssVar('--amber'); }
-function chartGrid(){ return isDark() ? 'rgba(255,240,225,.07)' : 'rgba(60,45,30,.08)'; }
-function chartTick(){ return isDark() ? '#6B625A' : '#B3A99E'; }
-function chartTipBg(){ return isDark() ? '#2B2621' : '#1A1614'; }
-function chartTipText(){ return isDark() ? '#CFC6BB' : '#F5F3F0'; }
-function chartTipBody(){ return isDark() ? '#918477' : '#B3A99E'; }
+function chartGrid(){ return isDark() ? 'rgba(255,255,255,.07)' : 'rgba(10,10,10,.07)'; }
+function chartTick(){ return isDark() ? '#7C8186' : '#7C8085'; }
+function chartTipBg(){ return isDark() ? '#232427' : '#0A0A0A'; }
+function chartTipText(){ return isDark() ? '#F5F6F7' : '#FFFFFF'; }
+function chartTipBody(){ return isDark() ? '#9EA3A8' : '#C9CCCF'; }
 function phBg(m){ return isDark() && m.bgDark ? m.bgDark : m.bg; }
 function phColor(m){ return isDark() && m.colorDark ? m.colorDark : m.color; }
 
@@ -2357,10 +2465,10 @@ function renderHeutePage(){
   if(plEl) plEl.textContent=`diese Woche · ${totalDone} seit Phasenstart`;
 
   // Card-Farbe
-  const _grads={1:'linear-gradient(135deg,#B06E3C,#96592C)',2:'linear-gradient(135deg,#6B5B8A,#544671)',3:'linear-gradient(135deg,#7A6A5A,#5E5145)',4:'linear-gradient(135deg,#4A7A9B,#3A6480)'};
-  const _shads={1:'rgba(176,110,60,.28)',2:'rgba(107,91,138,.26)',3:'rgba(122,106,90,.24)',4:'rgba(74,122,155,.26)'};
+  const _grads={1:'linear-gradient(160deg,#1C1D20,#0A0A0B)',2:'linear-gradient(135deg,#6B5B8A,#544671)',3:'linear-gradient(135deg,#7A6A5A,#5E5145)',4:'linear-gradient(135deg,#4A7A9B,#3A6480)'};
+  const _shads={1:'rgba(0,0,0,.28)',2:'rgba(107,91,138,.26)',3:'rgba(122,106,90,.24)',4:'rgba(74,122,155,.26)'};
   const card=document.getElementById('phase-card');
-  if(card){card.style.background=_grads[ph.phase];card.style.boxShadow=`inset 0 1px 0 rgba(255,255,255,.3), inset 0 -1px 0 rgba(0,0,0,.12), 0 14px 28px -8px ${_shads[ph.phase]}`;}
+  if(card){card.style.background=_grads[ph.phase];card.style.boxShadow=`inset 0 1px 0 rgba(255,255,255,${ph.phase===1?'.1':'.3'}), inset 0 -1px 0 rgba(0,0,0,.12), 0 14px 28px -8px ${_shads[ph.phase]}`;}
   renderWeekStats();renderRecentLog();renderSessionButtons();
 }
 
@@ -5153,7 +5261,7 @@ function applyTheme(mode){
   if(dark){ document.documentElement.setAttribute('data-theme','dark'); }
   else{ document.documentElement.removeAttribute('data-theme'); }
   const meta=document.querySelector('meta[name="theme-color"]');
-  if(meta) meta.setAttribute('content', dark ? '#12100E' : '#F4F1EC');
+  if(meta) meta.setAttribute('content', dark ? '#050505' : '#F3F4EF');
   // Umschalter-UI aktualisieren, falls sichtbar
   document.querySelectorAll('[data-theme-opt]').forEach(b=>{
     b.classList.toggle('theme-opt-active', b.getAttribute('data-theme-opt')===mode);
