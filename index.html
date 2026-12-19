@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-title" content="Log.seT">
 <meta name="theme-color" content="#F3F4EF">
 <title>Log.seT</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Archivo:wdth,wght@75..100,500..800&display=swap');
 
@@ -708,12 +710,17 @@ input:focus, select:focus { border-color: var(--text); }
 .toast { background: #0A0A0A; color: #FFFFFF; }
 [data-theme="dark"] .toast { background: #F5F6F7; color: #0A0A0A; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* iOS: versteckte Felder bleiben unsichtbar, Eingaben ohne Auto-Zoom */
+input:not([type="hidden"]), select, textarea { font-size: max(16px, 1em); }
+@supports (height: 100dvh) { .page { min-height: 100dvh; } .modal { max-height: 92dvh; } }
+.stp button { min-width: 44px; }
+.hold-actions { display:grid; gap:8px; width:100%; }
 </style>
 </head>
 <body>
 <script>
 // ═══ AUDIO SYSTEM — iOS-sicher via Web Audio API + vorgerenderte Puffer ═══
-const BUILD_STAMP = '17.12.2026 · Redesign Signal v3 (Layout wie Entwurf)';
+const BUILD_STAMP = '19.12.2026 · iOS-Fix · Hold / Timer / Speicher';
 
 const _AUDIO = {
   ctx: null,
@@ -893,7 +900,7 @@ function updateAudioBell(){
 // Erzwingt das Nachladen der Datei am Zwischenspeicher vorbei
 function hardReloadApp(){
   try{
-    if(window.caches && caches.keys) caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));
+    if(window.caches && caches.keys) caches.keys().then(ks=>ks.filter(k=>k.startsWith('logset-')).forEach(k=>caches.delete(k)));
   }catch(e){}
   const u = new URL(window.location.href);
   u.searchParams.set('v', Date.now());
@@ -1131,7 +1138,7 @@ function playSound(id){
         <label>Anthropic API Key</label>
         <input type="password" id="set-api-key" placeholder="sk-ant-..." autocomplete="off" onfocus="this.select()">
       </div>
-      <div style="font-size:12px;color:var(--text2);margin-bottom:10px;line-height:1.5;">Nach jeder Kraftsession: Session-Auswertung + Gewichtsempfehlungen. ~$0.001 pro Analyse.</div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:10px;line-height:1.5;">Optional: Session-Auswertung + Gewichtsempfehlungen. Der Schlüssel liegt lokal im Browser; bei der Analyse werden Trainingsdaten direkt an Anthropic gesendet. Nur für privaten Gebrauch; für öffentliche Nutzung ist ein Server nötig.</div>
       <button class="btn btn-ghost btn-full" onclick="saveApiKey()">Speichern</button>
     </div>
   </div>
@@ -1198,7 +1205,7 @@ function playSound(id){
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Profil</button>
 </nav>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<!-- Diagramme lokal, ohne Drittanbieter-JavaScript -->
 <script>
 // ═══ DATA ═══
 
@@ -2082,8 +2089,9 @@ function runTimerLoop(type){
   clearInterval(AS.timerInterval);
   AS.timerInterval = setInterval(() => {
     if(!document.getElementById('timer-sec')){
-      clearInterval(AS.timerInterval);
-      return;
+      if(TIMER_TARGET_MS&&AS.timerType&&sessionIsOpen()){
+        try{renderTimer(AS._timerLabel||'Pause',type);}catch(e){cancelHoldTimer();return;}
+      } else { clearInterval(AS.timerInterval); return; }
     }
     if(!TIMER_TARGET_MS){ clearInterval(AS.timerInterval); return; }
     AS.timerRemaining = timerSecondsLeft();
@@ -2104,14 +2112,14 @@ function startTimer(seconds, label, type){
   AS._timerLabel = label;
   AS._lastTick = null;
   persistAS();
-  renderTimer(label, type);
-  runTimerLoop(type);
+  try{renderTimer(label, type);runTimerLoop(type);}catch(e){console.error(e);cancelHoldTimer();showToast('Timer nicht verfügbar – manuell fortfahren');}
 }
 
 function addTimerTime(delta){
   TIMER_TARGET_MS = (TIMER_TARGET_MS || Date.now()) + delta * 1000;
   AS.timerTotal = Math.max(1, AS.timerTotal + delta);
   AS.timerRemaining = timerSecondsLeft();
+  if(AS.timerType==='hold') AS._holdSek=AS.timerTotal;
   persistAS();
   updateTimerDisplay();
 }
@@ -2125,10 +2133,10 @@ document.addEventListener('visibilitychange', () => {
       // Zeit ist abgelaufen während App im Hintergrund war
       clearInterval(AS.timerInterval);
       _AUDIO.init();
-      setTimeout(()=>playBeep(), 150);
       timerDone(AS.timerType);
     } else {
-      updateTimerDisplay();
+      if(!document.getElementById('timer-sec')) renderTimer(AS._timerLabel||'Pause',AS.timerType);
+      updateTimerDisplay(); runTimerLoop(AS.timerType);
     }
   }
 });
@@ -2147,7 +2155,7 @@ document.addEventListener('visibilitychange', () => {
 }, {passive:true}));
 // Sicherheitsnetz: solange aktiv und sichtbar, jede Minute erneuern
 setInterval(() => {
-  if(WakeLock.active && document.visibilityState === 'visible') WakeLock.request(true);
+  if(WakeLock.active && document.visibilityState === 'visible'&&!WakeLock.hasLock()) WakeLock.request();
 }, 60000);
 
 // ── Fix 3: WakeLock — Bildschirm wach halten ──
@@ -2165,7 +2173,8 @@ const WakeLock = {
   // Lock verwerfen, ohne den aktiven Modus zu beenden (App-Wechsel)
   drop(){
     const old = this.lock; this.lock = null; this.needsRefresh = true;
-    if(old){ try{ old.release(); }catch(e){} }
+    if(old){ try{ old.release().catch(()=>{}); }catch(e){} }
+    this._stopVideoFallback();
   },
 
   async request(force=false){
@@ -2181,13 +2190,14 @@ const WakeLock = {
         const old = this.lock; this.lock = null;
         if(old){ try{ old.release(); }catch(e){} }
         const sentinel = await navigator.wakeLock.request('screen');
+        if(!this.active||document.visibilityState!=='visible'){await sentinel.release().catch(()=>{});return;}
         this.lock = sentinel;
         this.needsRefresh = false;
         sentinel.addEventListener('release', () => {
           if(this.lock !== sentinel) return; // veralteter Lock
           this.lock = null;
           if(this.active && document.visibilityState === 'visible'){
-            setTimeout(() => this.request(), 500);
+            setTimeout(() => {if(this.active&&document.visibilityState==='visible') this.request();}, 500);
           }
         });
         this._stopVideoFallback();
@@ -2199,7 +2209,7 @@ const WakeLock = {
       }
     }
     // Methode 2: Stummes Video-Fallback (ältere iOS-Versionen)
-    this._startVideoFallback();
+    if(this.active&&document.visibilityState==='visible') this._startVideoFallback();
   },
 
   release(){
@@ -2213,20 +2223,8 @@ const WakeLock = {
   },
 
   _startVideoFallback(){
-    if(this.videoEl) return;
-    const v = document.createElement('video');
-    v.setAttribute('playsinline', '');
-    v.setAttribute('muted', '');
-    v.setAttribute('loop', '');
-    // Das Attribut allein schaltet ein per Skript erzeugtes Video NICHT stumm —
-    // ein nicht stummes Video übernimmt auf iOS die Tonausgabe und stoppt fremde Musik
-    v.muted = true; v.defaultMuted = true; v.volume = 0;
-    v.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;top:0;left:0;z-index:-1;';
-    v.src = 'data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQAAAu5tZGF0AAACmQYF//+p3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE1NQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
-    document.body.appendChild(v);
-    this.videoEl = v;
-    _AUDIO.setAmbient();
-    v.play().catch(()=>{});
+    // Kein synthetisches/ungültiges Video: iOS kann dadurch Musik unterbrechen.
+    this.needsRefresh=true;
   },
 
   _stopVideoFallback(){
@@ -2304,8 +2302,9 @@ const DB = {
 
   async init(){
     return new Promise((resolve, reject) => {
-      if(!window.indexedDB){ this.ready=true; resolve(); return; }
-      const req = indexedDB.open(this.name, this.version);
+      const fallback=()=>{this._recoverJournal();this.ready=true;resolve();};
+      if(!window.indexedDB){ fallback(); return; }
+      let req;try{req=indexedDB.open(this.name,this.version);}catch(e){fallback();return;}
       req.onupgradeneeded = e => {
         const db = e.target.result;
         if(!db.objectStoreNames.contains('store')){
@@ -2315,13 +2314,10 @@ const DB = {
       req.onsuccess = async e => {
         this.db = e.target.result;
         // Lade alle Keys in Cache
-        await this._loadAll();
-        // Migration: localStorage → IndexedDB
-        await this._migrate();
-        this.ready = true;
-        resolve();
+        try{await this._loadAll(); await this._migrate();}catch(e){console.warn('DB init',e);}
+        this._recoverJournal(); this.ready=true;resolve();
       };
-      req.onerror = () => { this.ready=true; resolve(); }; // Fallback auf Cache
+      req.onerror=fallback;req.onblocked=fallback;
     });
   },
 
@@ -2334,17 +2330,23 @@ const DB = {
   },
 
   async _migrate(){
-    // Einmalige Migration von localStorage zu IndexedDB
-    if(localStorage.getItem('_idb_migrated')) return;
-    const td = localStorage.getItem('trainingData');
-    const ts = localStorage.getItem('trainingSettings');
-    const ps = localStorage.getItem('phaseSettings');
-    if(td){ const parsed=JSON.parse(td); this.cache.trainingData=parsed; await this._idbSet('trainingData',parsed); }
-    if(ts){ const parsed=JSON.parse(ts); this.cache.trainingSettings=parsed; await this._idbSet('trainingSettings',parsed); }
-    if(ps){ const parsed=JSON.parse(ps); this.cache.phaseSettings=parsed; await this._idbSet('phaseSettings',parsed); }
-    if(td||ts||ps){
-      localStorage.setItem('_idb_migrated','1');
-      console.log('Log.seT: Daten von localStorage zu IndexedDB migriert');
+    try{
+      if(localStorage.getItem('_idb_migrated')) return;
+      let ok=true;
+      for(const key of ['trainingData','trainingSettings','phaseSettings']){
+        const raw=localStorage.getItem(key);
+        if(!raw) continue;
+        if(await this._idbGet(key)!==null) continue;
+        const value=JSON.parse(raw);this.cache[key]=value;
+        ok=(await this._idbSet(key,value))&&ok;
+      }
+      if(ok) localStorage.setItem('_idb_migrated','1');
+    }catch(e){console.warn('Migration',e);}
+  },
+
+  _recoverJournal(){
+    for(const key of Object.keys(this.cache)){
+      try{const raw=localStorage.getItem('logset.pending.'+key);if(raw!==null)this.set(key,JSON.parse(raw));}catch(e){console.warn('Recovery',e);}
     }
   },
 
@@ -2360,37 +2362,34 @@ const DB = {
     });
   },
 
-  _idbSet(key, value){
-    return new Promise(resolve => {
-      if(!this.db){ resolve(); return; }
-      try {
-        const tx = this.db.transaction('store','readwrite');
-        tx.objectStore('store').put(value, key);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => resolve();
-      } catch(e){ resolve(); }
+  _idbSet(key,value){
+    return new Promise(resolve=>{
+      if(!this.db){resolve(false);return;}
+      try{
+        const tx=this.db.transaction('store','readwrite');
+        tx.objectStore('store').put(value,key);
+        tx.oncomplete=()=>resolve(true);
+        tx.onerror=tx.onabort=()=>resolve(false);
+      }catch(e){resolve(false);}
     });
   },
-
-  // Synchron lesen (aus Cache)
-  get(key){ return this.cache[key] ?? null; },
-
-  // Synchron schreiben (Cache sofort, IDB async im Hintergrund)
-  set(key, value){
-    this.cache[key] = value;
-    this._idbSet(key, value); // fire & forget
-  },
-
-  // Löschen
-  delete(key){
-    this.cache[key] = key==='trainingData'?{sessions:[],bodyStats:[]}:null;
-    if(this.db){
-      try {
-        const tx = this.db.transaction('store','readwrite');
-        tx.objectStore('store').delete(key);
-      } catch(e){}
+  get(key){return this.cache[key]??null;},
+  async set(key,value){
+    const snapshot=JSON.parse(JSON.stringify(value));
+    this.cache[key]=value;
+    const journal='logset.pending.'+key, raw=JSON.stringify(snapshot);
+    let fallback=false;
+    if(key!=='anthropicApiKey'){
+      try{localStorage.setItem(journal,raw);fallback=true;}catch(e){}
     }
-    localStorage.removeItem(key);
+    const ok=await this._idbSet(key,snapshot);
+    if(ok&&fallback){try{if(localStorage.getItem(journal)===raw)localStorage.removeItem(journal);}catch(e){}}
+    if(!ok&&!fallback){console.error('Speichern fehlgeschlagen:',key);showToast('Speichern fehlgeschlagen – bitte Backup erstellen');}
+    return ok||fallback;
+  },
+  delete(key){
+    try{localStorage.removeItem(key);}catch(e){}
+    return this.set(key,key==='trainingData'?{sessions:[],bodyStats:[]}:null);
   },
 
   // Export: alle Daten als JSON
@@ -2399,6 +2398,8 @@ const DB = {
       trainingData: this.cache.trainingData,
       trainingSettings: this.cache.trainingSettings,
       phaseSettings: this.cache.phaseSettings,
+      appTheme: this.cache.appTheme,
+      activeSession: this.cache.activeSession,
       exportedAt: new Date().toISOString(),
       version: 1,
     };
@@ -2406,9 +2407,9 @@ const DB = {
 
   // Import: JSON zurückspielen
   async import(json){
-    if(json.trainingData){ this.set('trainingData', json.trainingData); }
-    if(json.trainingSettings){ this.set('trainingSettings', json.trainingSettings); }
-    if(json.phaseSettings){ this.set('phaseSettings', json.phaseSettings); }
+    const keys=['trainingData','trainingSettings','phaseSettings','appTheme','activeSession'];
+    const writes=await Promise.all(keys.filter(k=>Object.prototype.hasOwnProperty.call(json,k)).map(k=>this.set(k,json[k])));
+    if(writes.some(ok=>!ok)) throw new Error('Speicherfehler');
   }
 };
 
@@ -2447,6 +2448,7 @@ function clearPersistedAS(){ if(DB.get('activeSession')) DB.set('activeSession',
 function restoreAS(){
   const snap=DB.get('activeSession');
   if(!snap||!snap.type) return;
+  if(snap._finishId&&getData().sessions.some(s=>s.id===snap._finishId)){clearPersistedAS();return;}
   // Älter als 12 h: nicht mehr dieselbe Trainingseinheit
   if(Date.now()-(snap._savedAt||0)>12*60*60*1000){ clearPersistedAS(); return; }
   Object.assign(AS,snap,{timerInterval:null,elapsedInterval:null});
@@ -2465,8 +2467,9 @@ function restoreAS(){
     runTimerLoop(type);
   } else if(target&&type){
     // Pause ist in der Zwischenzeit abgelaufen → stiller Übergang zum nächsten Schritt
-    TIMER_TARGET_MS=null; AS._holdPending=false; AS.timerType=null;
-    if(type==='between-ex') nextExercise(); else renderSessionBody();
+    if(type==='warmup'&&AS._holdPending){timerDone(type,false);}
+    else{TIMER_TARGET_MS=null; AS._holdPending=false; AS.timerType=null;
+    if(type==='between-ex') nextExercise(); else renderSessionBody();}
   } else {
     AS.timerType=null; AS._holdPending=false;
     renderSessionBody();
@@ -2477,14 +2480,41 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 window.addEventListener('pagehide',()=>persistAS());
 
 function getData(){return DB.get('trainingData')||{sessions:[],bodyStats:[]}}
-function saveData(d){DB.set('trainingData',d)}
+function saveData(d){return DB.set('trainingData',d)}
 function getSettings(){return DB.get('trainingSettings')||{restBetweenSets:90,restBetweenEx:120}}
-function saveSettings(s){DB.set('trainingSettings',s)}
+function saveSettings(s){return DB.set('trainingSettings',s)}
 
 // ═══ PHASE (replaced by PHASE STORAGE above) ═══
 
 // ═══ NAV ═══
 let chartInstances={};
+// Offline-Fallback: einfache Linien und Datenpunkte, ohne externe Bibliothek.
+class OfflineChart{
+  constructor(ctx,config){
+    this.ctx=ctx;this.config=config;this.canvas=ctx.canvas;
+    this.draw=()=>{
+      const c=this.canvas, w=Math.max(1,c.parentElement.clientWidth),h=Math.max(100,c.parentElement.clientHeight),dpr=window.devicePixelRatio||1;
+      c.width=w*dpr;c.height=h*dpr;c.style.width=w+'px';c.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+      const labels=config.data.labels||[], sets=config.data.datasets||[],cs=getComputedStyle(document.documentElement);
+      const text=cs.getPropertyValue('--text2').trim()||'#666',grid=cs.getPropertyValue('--border2').trim()||'#ddd';
+      const l=38,r=w-32,t=18,b=h-25;ctx.font='10px sans-serif';ctx.fillStyle=text;
+      for(let i=0;i<4;i++){let y=t+(b-t)*i/3;ctx.strokeStyle=grid;ctx.beginPath();ctx.moveTo(l,y);ctx.lineTo(r,y);ctx.stroke();}
+      if(!sets.some(ds=>ds.data.some(v=>v!==null&&Number.isFinite(Number(v))))){ctx.fillText('Noch keine Daten',l,t+16);return;}
+      sets.forEach((ds,j)=>{
+        const nums=ds.data.filter(v=>v!==null&&Number.isFinite(Number(v))).map(Number);if(!nums.length)return;
+        let min=Math.min(...nums),max=Math.max(...nums);if(min===max){min-=1;max+=1;}
+        const col=typeof ds.borderColor==='string'?ds.borderColor:'#4D7C0F';
+        ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=2;ctx.beginPath();let drawing=false;
+        const xy=(v,i)=>[labels.length<=1?(l+r)/2:l+(r-l)*i/(labels.length-1),b-(b-t)*(Number(v)-min)/(max-min)];
+        ds.data.forEach((v,i)=>{if(v===null||!Number.isFinite(Number(v))){drawing=false;return;}const [x,y]=xy(v,i);if(drawing)ctx.lineTo(x,y);else ctx.moveTo(x,y);drawing=true;});ctx.stroke();
+        ds.data.forEach((v,i)=>{if(v===null||!Number.isFinite(Number(v)))return;const [x,y]=xy(v,i);ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();});
+        ctx.font='10px sans-serif';ctx.fillText(max.toFixed(1),j?r+3:2,t+3);ctx.fillText(min.toFixed(1),j?r+3:2,b+3);if(ds.label)ctx.fillText(ds.label,j?Math.max(l,r-ctx.measureText(ds.label).width):l,11);
+      });
+      ctx.fillStyle=text;if(labels.length){ctx.fillText(labels[0],l,h-5);if(labels.length>1){let last=labels.at(-1);ctx.fillText(last,r-ctx.measureText(last).width,h-5);}}
+    };this.draw();if(window.ResizeObserver){this.observer=new ResizeObserver(this.draw);this.observer.observe(this.canvas.parentElement);}
+  }
+  destroy(){this.observer?.disconnect();this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);}
+}
 function showPage(id){
   setTimeout(showBuildStamp, 60);
   setTimeout(updateAudioBell, 50);
@@ -2696,7 +2726,7 @@ function quickStart(type, deload){
   AS.warmupDone=false;AS.cooldownShown=false;
   AS.warmupSetsPhase={};AS._uniSide='links';AS._uniLeft=null;
   AS._uniRightDone=false;AS._uniLeftReps=0;AS._uniLeftWeight=null;
-  AS._holdSek=30;AS._holdPending=false;AS._cardioData=null;AS._band=null;AS._markWarmup=false;
+  AS._holdSek=30;AS._holdPending=false;AS._holdExIdx=null;AS._finishId=null;AS._cardioData=null;AS._band=null;AS._markWarmup=false;
   AS._ssPrevIdx=null;
   const _dn={'Zone 2':'Cardio','Cardio':'Cardio','LeoMoves':'Funktional','Functional':'Funktional'};
   setTimeout(updateAudioBell, 50);
@@ -2708,6 +2738,7 @@ function quickStart(type, deload){
   TIMER_TARGET_MS=null;AS.timerType=null;
   startElapsedLoop();
   _AUDIO.init();
+  if(navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
   WakeLock.request();
   document.getElementById('session-overlay').classList.add('open');
   renderSessionBody();
@@ -2800,6 +2831,7 @@ function updateElapsed(){
 }
 
 function renderSessionBody(){
+  persistAS();
   // Cardio/Funktional: eigener Flow mit Warmup → Eingabe → Cooldown
   const plan=getActivePlan();
   const sess=plan[AS.type]||{type:'upper'};
@@ -2844,11 +2876,11 @@ function renderSessionBody(){
     </div>`).join('');
 
   const setsLeft=ex.sets-exWorkSets.length;
-  const isCluster=ex.isCluster;
+  const isCluster=ex.unit!=='sek'&&ex.isCluster;
   const isLastSet=exWorkSets.length===ex.sets-1;
 
   // Check if warmup sets needed
-  const wuTotal=needsWarmupSets(ex.name)&&!AS.deloadMode?getWarmupTotal(ex.name):0;
+  const wuTotal=ex.unit!=='sek'&&needsWarmupSets(ex.name)&&!AS.deloadMode?getWarmupTotal(ex.name):0;
   const wuPhase=getWarmupPhase(AS.exIdx);
   const wuConfig=wuPhase<wuTotal?getWarmupSetConfig(ex):null;
 
@@ -2901,7 +2933,7 @@ function renderSessionBody(){
           <button class="btn btn-amber" style="flex:1;" onclick="clusterDone()">✓ Cluster beendet → 20 sek Pause</button>
         </div>
       </div>`;
-  } else if(uniActive(ex)){
+  } else if(ex.unit!=='sek'&&uniActive(ex)){
     // Unilateral (z.B. Bulgarian SS): Links → 20sek → Rechts
     const _uniSide=AS._uniSide||'links';
     inputArea=`
@@ -2929,32 +2961,22 @@ function renderSessionBody(){
       </div>`;
   } else if(ex.unit==='sek'){
     // Statische Halteübung: Timer statt Reps/RIR
-    const sekTarget=parseInt(ex.reps)||30;
+    const sekTarget=AS._holdExIdx===AS.exIdx&&AS._holdSek>0?AS._holdSek:(parseInt(ex.reps)||30);
     inputArea=`
       <div class="set-input-area" id="set-input-area">
         <div style="font-size:13px;color:var(--text2);margin-bottom:10px;font-weight:500;">${satzLabel}</div>
-        ${ex.unit==='band'
-          ? `<div style="margin-bottom:12px;">
-               <label style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text2);margin-bottom:6px;">Band
-                 <button type="button" onclick="toggleExerciseUnit()" style="background:none;border:none;color:var(--accent);font-size:11px;cursor:pointer;">→ ohne</button>
-               </label>
-               ${bandPickerHTML(AS._band||getLastBand(ex.name))}
-             </div>`
-          : `<div style="text-align:right;margin-bottom:6px;">
-               <button type="button" onclick="toggleExerciseUnit()" style="background:none;border:none;color:var(--accent);font-size:11px;cursor:pointer;padding:2px 4px;">→ Band</button>
-             </div>`}
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
           <div style="flex:1;">
             <label>Haltezeit (sek)</label>
             <input type="number" id="inp-reps" value="${sekTarget}" placeholder="${sekTarget}" inputmode="numeric" style="text-align:center;font-size:22px;font-weight:700;" onfocus="this.select()">
           </div>
           <div style="flex-shrink:0;">
-            <button onclick="startHoldTimer()" style="width:60px;height:60px;border-radius:50%;background:var(--accent);border:none;color:var(--on-accent);font-size:24px;cursor:pointer;">▶</button>
+            <button onclick="startHoldTimer()" aria-label="Haltetimer starten" style="width:60px;height:60px;border-radius:50%;background:var(--accent);border:none;color:var(--on-accent);font-size:24px;cursor:pointer;">▶</button>
           </div>
         </div>
         <input type="hidden" id="inp-weight" value="">
         <input type="hidden" id="inp-rir" value="">
-        <button class="btn btn-primary btn-full" onclick="setDone()">✓ Satz beendet</button>
+        <button class="btn btn-primary btn-full" onclick="setDone()">✓ Satz beendet (manuell)</button>
       </div>`;
   } else {
     inputArea=`
@@ -3034,7 +3056,7 @@ function renderSessionBody(){
 function enhanceSetInputs(){
   const wrap=(id,step)=>{
     const inp=document.getElementById(id);
-    if(!inp||inp.disabled||inp.closest('.stp')) return;
+    if(!inp||inp.disabled||inp.type==='hidden'||inp.closest('.stp')) return;
     const box=document.createElement('div'); box.className='stp';
     const mk=(txt,dir,label)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.setAttribute('aria-label',label);
       b.onclick=()=>{const cur=parseFloat(inp.value!==''?inp.value:inp.placeholder);const base=isNaN(cur)?0:cur;
@@ -3047,7 +3069,7 @@ function enhanceSetInputs(){
   wrap('inp-weight',2.5);
   wrap('inp-reps',1);
   const rir=document.getElementById('inp-rir');
-  if(rir&&!rir.disabled&&!document.getElementById('rir-chips')){
+  if(rir&&!rir.disabled&&rir.type!=='hidden'&&rir.closest('.g3')&&!document.getElementById('rir-chips')){
     const cell=rir.parentNode; const grid=cell.parentNode;
     cell.style.display='none';
     if(grid&&grid.classList.contains('g3')) grid.classList.add('g3-to-2');
@@ -3676,7 +3698,7 @@ function goBackExercise(){
 // Wechselt für die laufende Übung zwischen Gewicht und Band
 function toggleExerciseUnit(){
   const ex=AS.exercises[AS.exIdx];
-  if(!ex) return;
+  if(!ex||ex.unit==='sek') return;
   if(ex.unit==='band'){
     ex.unit = ex._prevUnit || 'kg';
     AS._band = null;
@@ -3708,10 +3730,11 @@ function setDone(){
   _AUDIO.init();
   const _wEl=document.getElementById('inp-weight');
   const w=_wEl?_wEl.value:'';
-  const r=document.getElementById('inp-reps').value;
-  const rir=document.getElementById('inp-rir').value;
-  if(!r){showToast('Wiederholungen eingeben!');return;}
+  const r=document.getElementById('inp-reps')?.value;
+  const rir=document.getElementById('inp-rir')?.value||'';
   const ex=AS.exercises[AS.exIdx];
+  if(!ex||!Number.isFinite(Number(r))||Number(r)<=0){showToast(ex?.unit==='sek'?'Haltezeit eingeben!':'Wiederholungen eingeben!');return;}
+  if(ex.unit==='sek'){ AS._holdPending=false; AS._holdExIdx=null; }
 
   // Links/Rechts mit Seitenwechsel läuft über uniSideDone()
   const _isWU = !!AS._markWarmup;
@@ -3961,7 +3984,10 @@ function pickExtraExercise(idx,isUnilateral=false,isCluster=false){}
 
 function startHoldTimer(){
   const sekEl=document.getElementById('inp-reps');
-  const sek=parseInt(sekEl?.value)||30;
+  const sek=parseInt(sekEl?.value);
+  if(!Number.isFinite(sek)||sek<1||sek>3600){showToast('Haltezeit: 1–3600 Sekunden');return;}
+  _AUDIO.init();
+  AS._holdExIdx=AS.exIdx;
   AS._holdSek=sek;
   AS._holdPending=true;
   // 5sek Vorbereitungs-Countdown
@@ -4085,6 +4111,7 @@ function renderTimer(label,type){
   const isCluster=type==='cluster';
   const isBetween=type==='between-ex';
   const isWarmup=type==='warmup';
+  const isHold=type==='hold'||(isWarmup&&AS._holdPending);
   const strokeClass=isCluster?'cluster':isBetween?'between-ex':(type==='hold'?'hold':'');
   const color=isCluster?'var(--amber)':isBetween?'var(--indigo)':'var(--green)';
 
@@ -4158,10 +4185,10 @@ function renderTimer(label,type){
       <div class="timer-label" style="color:${color};">${label}</div>
       <div class="timer-actions">
         <button class="timer-add-btn" onclick="addTimerTime(15)">+15 sek</button>
-        <button class="timer-skip-btn" onclick="skipTimer()">Überspringen →</button>
+        <button class="timer-skip-btn" onclick="skipTimer()">${type==='hold'?'Halten beenden':isHold?'Sofort starten':'Überspringen →'}</button>
         <button class="timer-add-btn" onclick="addTimerTime(-15)">–15 sek</button>
       </div>
-      <button onclick="backFromTimer()" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--border);background:none;color:var(--text2);font-size:13px;cursor:pointer;">← Letzten Satz wiederholen</button>
+      ${isHold?`<div class="hold-actions"><button class="btn btn-ghost btn-full" onclick="cancelHoldTimer()">← Zurück zur Satzeingabe</button><button class="btn btn-ghost btn-full" onclick="skipHoldExercise()">Übung überspringen →</button></div>`:`<button onclick="backFromTimer()" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--border);background:none;color:var(--text2);font-size:13px;cursor:pointer;">← Letzten Satz wiederholen</button>`}
       <button onclick="openAddExerciseSheet()" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--accent);background:none;color:var(--accent);font-size:13px;cursor:pointer;">+ Übung einfügen</button>
     </div>
     ${nextInfo}`;
@@ -4192,12 +4219,12 @@ function updateTimerDisplay(){
   }catch(e){}
 }
 
-function timerDone(type){
+function timerDone(type, sound=true){
+  clearInterval(AS.timerInterval);
   TIMER_TARGET_MS=null;
   AS.timerType=null;
   AS._ssPrevIdx=null;
-  if(navigator.vibrate) navigator.vibrate([200,100,200,100,200]);
-  playBeep();
+  if(sound){ if(navigator.vibrate) navigator.vibrate([200,100,200,100,200]); playBeep(); }
   // Nach Vorbereitungs-Countdown → Hold-Timer starten
   if(AS._holdPending && type==='warmup'){
     AS._holdPending=false;
@@ -4207,18 +4234,29 @@ function timerDone(type){
   }
   // Nach Hold-Timer → zurück zum Satz-Input (Nutzer tippt manuell "Satz beendet")
   if(type==='hold'){
-    renderSessionBody();
+    renderSessionBody(); persistAS();
     return;
   }
   if(type==='between-ex'){nextExercise();}
   else{renderSessionBody();}
+  persistAS();
 }
 
-function skipTimer(){clearInterval(AS.timerInterval);const t=AS.timerType;timerDone(t);}
+function cancelHoldTimer(){
+  clearInterval(AS.timerInterval); TIMER_TARGET_MS=null; AS.timerType=null; AS._holdPending=false;
+  renderSessionBody(); persistAS();
+}
+function skipHoldExercise(){ cancelHoldTimer(); AS._holdExIdx=null; skipExercise(); persistAS(); }
+function skipTimer(){
+  if(!AS.timerType) return;
+  clearInterval(AS.timerInterval); const t=AS.timerType;
+  if(t==='hold'){ AS._holdSek=Math.max(1,Math.min(AS.timerTotal,AS.timerTotal-timerSecondsLeft())); }
+  timerDone(t,t!=='hold'&&!(t==='warmup'&&AS._holdPending));
+}
 
 function backFromTimer(){
   clearInterval(AS.timerInterval);
-  TIMER_TARGET_MS=null;AS.timerType=null;
+  TIMER_TARGET_MS=null;AS.timerType=null;AS._holdPending=false;
   // Supersatz-Wechsel rückgängig: der letzte Satz gehört zur vorherigen Übung
   if(AS._ssPrevIdx!=null){ AS.exIdx=AS._ssPrevIdx; AS._ssPrevIdx=null; resetExTransient(); }
   // Find and remove the last set for current exercise
@@ -4243,7 +4281,8 @@ function nextExercise(){
   AS._ssPrevIdx=null;
   AS.exIdx++;AS.setIdx=0;AS.clusterCount=0;AS.clusterRepsLog=[];
   AS._band=null;AS._markWarmup=false;AS._uniRightDone=false;AS._uniLeftReps=0;AS._uniLeftWeight=null;
-  renderSessionBody();
+  AS._holdExIdx=null;AS._holdPending=false;AS._uniSide='links';AS._uniLeft=null;
+  renderSessionBody(); persistAS();
   document.getElementById('sess-body').scrollTo(0,0);
 }
 
@@ -4280,9 +4319,14 @@ function confirmEndSession(){
   overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
 }
 
-function finishSession(){
+let finishingSession=false;
+async function finishSession(){
+  if(finishingSession||!sessionIsOpen())return; finishingSession=true;
   clearInterval(AS.timerInterval);clearInterval(AS.elapsedInterval);
-  clearPersistedAS();
+  AS._finishId=AS._finishId||Date.now();
+  persistAS();
+  const finishId=AS._finishId;
+  try{
   const notes=AS.sessionNotes||'';
   const plan=getActivePlan();
   const sess=plan[AS.type]||{type:'upper'};
@@ -4290,16 +4334,18 @@ function finishSession(){
     const cd=AS._cardioData||{};
     WakeLock.release();TIMER_TARGET_MS=null;
     const data=getData();
+    data.sessions=data.sessions.filter(s=>s.id!==finishId);
     data.sessions.push({
-      id:Date.now(),type:AS.type,
+      id:finishId,type:AS.type,
       date:cd.date||localDateStr(),
       time:cd.time||'',notes:cd.notes||'',exercises:[],
       durationMin:parseInt(cd.duration)||Math.floor(AS.elapsedSeconds/60),
       isDeload:AS.deloadMode,
       cardio:{distance:parseFloat(cd.distance)||null,hr:parseInt(cd.hr)||null,type:cd.cardioType},
     });
-    saveData(data);
+    if(!await saveData(data))throw new Error('Speicherfehler');
     document.getElementById('session-overlay').classList.remove('open');
+    clearPersistedAS();
     showToast('Session gespeichert ✓');
     renderHeutePage();renderFullLog();
     return;
@@ -4316,10 +4362,12 @@ function finishSession(){
   });
   WakeLock.release();TIMER_TARGET_MS=null;
   const data=getData();
-  const _newId=Date.now();
+  const _newId=finishId;
+  data.sessions=data.sessions.filter(s=>s.id!==finishId);
   data.sessions.push({id:_newId,type:AS.type,date:localDateStr(),notes,exercises,durationMin:Math.floor(AS.elapsedSeconds/60),isDeload:AS.deloadMode});
-  saveData(data);
+  if(!await saveData(data))throw new Error('Speicherfehler');
   document.getElementById('session-overlay').classList.remove('open');
+  clearPersistedAS();
   showToast('Session gespeichert ✓');
   renderHeutePage();renderFullLog();
   // KI-Auswertung anbieten wenn API Key vorhanden
@@ -4332,6 +4380,11 @@ function finishSession(){
       setTimeout(()=>{if(t.parentNode)t.remove();},8000);
     },600);
   }
+  }catch(e){
+    console.error(e); showToast('Nicht gespeichert – erneut versuchen oder Backup erstellen');
+    const body=document.getElementById('sess-body');
+    body.innerHTML='<div class="card">Training noch nicht gespeichert.<button class="btn btn-primary btn-full" onclick="finishSession()">Erneut speichern</button><button class="btn btn-ghost btn-full" onclick="exportData()">Backup erstellen</button></div>';
+  }finally{finishingSession=false;}
 }
 async function analyseSession(sessionId){
   const apiKey=DB.get('anthropicApiKey');
@@ -4741,7 +4794,7 @@ function renderProgress(exName){
   }
   if(chartInstances['progress-chart'])chartInstances['progress-chart'].destroy();
   const ctx=document.getElementById('progress-chart').getContext('2d');
-  chartInstances['progress-chart']=new Chart(ctx,{type:'line',data:{labels:points.map(p=>new Date(p.date).toLocaleDateString('de-DE',{day:'numeric',month:'short'})),datasets:[{data:points.map(p=>p.weight),borderColor:chartAccent(),backgroundColor:chartAccentFill(),borderWidth:2,fill:true,tension:.3,pointRadius:4,pointBackgroundColor:chartAccent()}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:chartTipBg(),titleColor:chartTipText(),bodyColor:chartTipBody()}},scales:{x:{grid:{color:chartGrid()},ticks:{color:chartTick(),font:{size:10}}},y:{grid:{color:chartGrid()},ticks:{color:chartTick(),font:{size:10},callback:v=>v+'kg'}}}}});
+  chartInstances['progress-chart']=new OfflineChart(ctx,{type:'line',data:{labels:points.map(p=>new Date(p.date).toLocaleDateString('de-DE',{day:'numeric',month:'short'})),datasets:[{data:points.map(p=>p.weight),borderColor:chartAccent(),backgroundColor:chartAccentFill(),borderWidth:2,fill:true,tension:.3,pointRadius:4,pointBackgroundColor:chartAccent()}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:chartTipBg(),titleColor:chartTipText(),bodyColor:chartTipBody()}},scales:{x:{grid:{color:chartGrid()},ticks:{color:chartTick(),font:{size:10}}},y:{grid:{color:chartGrid()},ticks:{color:chartTick(),font:{size:10},callback:v=>v+'kg'}}}}});
   renderPBs();renderPhaseGoals();
 }
 
@@ -5258,7 +5311,7 @@ const METRO = {
   currentDuration: 0,
 
   start(){
-    const t1 = parseInt(document.getElementById('metro-t1')?.value)||30;
+    const t1 = Math.max(1,parseInt(document.getElementById('metro-t1')?.value)||30);
     const t2raw = document.getElementById('metro-t2')?.value;
     const t2 = t2raw ? parseInt(t2raw) : null;
     _AUDIO.init();
@@ -5300,7 +5353,6 @@ const METRO = {
 
     // Intervall abgelaufen
     if(elapsed >= this.currentDuration){
-      this.cycle++;
       // Unterschiedliche Töne je nach Phase
       if(this.phase===0){
         _AUDIO.play('tickHi'); // hoher Ton — Seite A fertig
@@ -5308,8 +5360,11 @@ const METRO = {
         _AUDIO.play('tick');   // tiefer Ton — Seite B fertig
       }
       // Nächste Phase
-      this.phase = (t2 && t2>0) ? (this.phase===0?1:0) : 0;
-      this._setPhase(t1, t2);
+      const now=Date.now();
+      const period=(t1+(hasT2?t2:0))*1000;
+      const cycles=Math.floor((now-this.startTime)/period);
+      if(cycles>0){this.startTime+=cycles*period;this.cycle+=cycles*(hasT2?2:1);}
+      while(now-this.startTime>=this.currentDuration){this.startTime+=this.currentDuration;this.cycle++;this.phase=hasT2?1-this.phase:0;this.currentDuration=(this.phase===0?t1:(t2||t1))*1000;}
     }
   },
 
@@ -5342,35 +5397,36 @@ function loadTimerSettings(){
   const key=DB.get('anthropicApiKey')||'';
   document.getElementById('set-api-key').value=key?'sk-ant-***gespeichert***':'';
 }
-function saveTimerSettings(){
+async function saveTimerSettings(){
   const s=Object.assign({},getSettings(),{restBetweenSets:parseInt(document.getElementById('set-rest').value)||90,restBetweenEx:parseInt(document.getElementById('set-rest-ex').value)||120,restSuperset:parseInt(document.getElementById('set-rest-ss').value)||75});
-  saveSettings(s);showToast('Timer gespeichert ✓');
+  if(await saveSettings(s))showToast('Timer gespeichert ✓');
 }
-function saveApiKey(){
+async function saveApiKey(){
   const val=document.getElementById('set-api-key').value.trim();
   if(!val||val==='sk-ant-***gespeichert***'){showToast('Kein Key eingegeben');return;}
-  DB.set('anthropicApiKey',val);
+  if(!await DB.set('anthropicApiKey',val))return;
   document.getElementById('set-api-key').value='sk-ant-***gespeichert***';
   showToast('API Key gespeichert ✓');
 }
-function saveBodyStats(){
+async function saveBodyStats(){
   const w=document.getElementById('set-weight').value;const k=document.getElementById('set-kfa').value;
   if(!w&&!k)return;
   const data=getData();data.bodyStats=data.bodyStats||[];
   data.bodyStats.push({date:new Date().toISOString(),weight:parseFloat(w)||null,kfa:parseFloat(k)||null});
-  saveData(data);showToast('Gespeichert ✓');renderBodyChart();
+  if(await saveData(data)){showToast('Gespeichert ✓');renderBodyChart();}
 }
 function renderBodyChart(){
   const data=getData();const stats=(data.bodyStats||[]).sort((a,b)=>new Date(a.date)-new Date(b.date));
   if(chartInstances['body-chart'])chartInstances['body-chart'].destroy();
   const ctx=document.getElementById('body-chart').getContext('2d');
-  chartInstances['body-chart']=new Chart(ctx,{type:'line',data:{labels:stats.map(s=>new Date(s.date).toLocaleDateString('de-DE',{day:'numeric',month:'short'})),datasets:[{label:'Gewicht',data:stats.map(s=>s.weight),borderColor:chartAccent(),borderWidth:2,tension:.3,pointRadius:3,yAxisID:'y'},{label:'KFA %',data:stats.map(s=>s.kfa),borderColor:chartAmber(),borderWidth:2,tension:.3,pointRadius:3,yAxisID:'y1'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:chartTipBody(),font:{size:11}}},tooltip:{backgroundColor:chartTipBg(),titleColor:chartTipText(),bodyColor:chartTipBody()}},scales:{x:{grid:{color:chartGrid()},ticks:{color:chartTick(),font:{size:10}}},y:{position:'left',grid:{color:chartGrid()},ticks:{color:chartAccent(),font:{size:10},callback:v=>v+'kg'}},y1:{position:'right',grid:{drawOnChartArea:false},ticks:{color:chartAmber(),font:{size:10},callback:v=>v+'%'}}}}});
+  chartInstances['body-chart']=new OfflineChart(ctx,{type:'line',data:{labels:stats.map(s=>new Date(s.date).toLocaleDateString('de-DE',{day:'numeric',month:'short'})),datasets:[{label:'Gewicht',data:stats.map(s=>s.weight),borderColor:chartAccent(),borderWidth:2,tension:.3,pointRadius:3,yAxisID:'y'},{label:'KFA %',data:stats.map(s=>s.kfa),borderColor:chartAmber(),borderWidth:2,tension:.3,pointRadius:3,yAxisID:'y1'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:chartTipBody(),font:{size:11}}},tooltip:{backgroundColor:chartTipBg(),titleColor:chartTipText(),bodyColor:chartTipBody()}},scales:{x:{grid:{color:chartGrid()},ticks:{color:chartTick(),font:{size:10}}},y:{position:'left',grid:{color:chartGrid()},ticks:{color:chartAccent(),font:{size:10},callback:v=>v+'kg'}},y1:{position:'right',grid:{drawOnChartArea:false},ticks:{color:chartAmber(),font:{size:10},callback:v=>v+'%'}}}}});
 }
 
 function exportData(){
+  persistAS();
   const blob=new Blob([JSON.stringify(DB.export(),null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download='logset_backup_'+new Date().toISOString().split('T')[0]+'.json';a.click();
+  const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;
+  a.download='logset_backup_'+localDateStr()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 function importData(){
   const input=document.createElement('input');
@@ -5382,9 +5438,13 @@ function importData(){
       try{
         const json=JSON.parse(ev.target.result);
         if(!json||!json.trainingData||!Array.isArray(json.trainingData.sessions)) throw new Error('invalid');
+        if(sessionIsOpen()){showToast('Erst laufende Session beenden');return;}
+        if(!confirm('Backup importieren? Vorhandene Daten werden ersetzt.'))return;
+        if(!Object.prototype.hasOwnProperty.call(json,'activeSession'))json.activeSession=null;
         await DB.import(json);
+        applyTheme(DB.get('appTheme')||'light');
         showToast('Daten importiert ✓');
-        renderHeutePage();renderFullLog();
+        renderHeutePage();renderFullLog();renderPlanPage();loadTimerSettings();restoreAS();
       }catch(e){showToast('Fehler beim Importieren');}
     };
     reader.readAsText(file);
@@ -5438,6 +5498,7 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   renderHeutePage();renderFullLog();renderPlanPage();loadTimerSettings();
   updateAudioBell();
   restoreAS();
+  if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Offline nicht aktiv',e));
 });
 
 // ══ TASTATUR: Eingabefelder über der iOS-Tastatur halten ══
