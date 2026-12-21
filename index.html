@@ -720,12 +720,13 @@ input:not([type="hidden"]), select, textarea { font-size: max(16px, 1em); }
 <body>
 <script>
 // ═══ AUDIO SYSTEM — iOS-sicher via Web Audio API + vorgerenderte Puffer ═══
-const BUILD_STAMP = '19.12.2026 · iOS-Fix · Hold / Timer / Speicher';
+const BUILD_STAMP = '20.12.2026 · iOS-Fix + Glocke nach App-Wechsel';
 
 const _AUDIO = {
   ctx: null,
   bufs: {},
   ready: false,
+  dirty: false, // true = Kanal nach Unterbrechung/App-Wechsel womöglich stumm
 
   _b64ToBuffer(b64, callback){
     // WAV Base64 → ArrayBuffer → AudioBuffer
@@ -754,6 +755,9 @@ const _AUDIO = {
     try{
       if(!this.ctx){
         this.ctx = new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});
+        this.dirty = false;
+        const c = this.ctx;
+        c.onstatechange = () => { if(c === this.ctx && c.state !== 'running') this.dirty = true; };
       }
       // Immer resume aufrufen — iOS suspendiert (oder 'interrupted') Context im Hintergrund
       if(this.ctx.state !== 'running'){
@@ -858,6 +862,21 @@ function _audioFirstTouch(){
   if(_AUDIO.ctx && _AUDIO.ctx.state === 'running') return;
   _AUDIO.init();
 }
+function _sessionOpenForAudio(){
+  const ov = document.getElementById('session-overlay');
+  return !!(ov && ov.classList.contains('open'));
+}
+// Nach App-Wechsel/Musik-Pause meldet iOS den Kanal teils als 'running', obwohl er stumm ist.
+// Beim Verlassen als verdächtig markieren, bei der ersten echten Geste danach neu aufbauen.
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'hidden' && _AUDIO.ctx) _AUDIO.dirty = true;
+});
+// touchend/click zählen auf iOS als Nutzergeste für Audio (touchstart nicht zuverlässig)
+function _audioRebuildIfDirty(){
+  if(_AUDIO.dirty && _sessionOpenForAudio()){ _AUDIO.dirty = false; _AUDIO.hardReset(); }
+}
+document.addEventListener('touchend', _audioRebuildIfDirty, {passive:true});
+document.addEventListener('click', _audioRebuildIfDirty, {passive:true, capture:true});
 document.addEventListener('touchstart', _audioFirstTouch, {passive:true});
 document.addEventListener('click', _audioFirstTouch, {passive:true});
 
@@ -918,12 +937,14 @@ function reactivateAudio(){
 
   // WICHTIG: muss synchron in der Touch-Geste passieren.
   // Läuft der Kanal schon, nur Testton — kein Eingriff in die Tonausgabe.
-  if(_AUDIO.ctx && _AUDIO.ctx.state === 'running'){
+  if(_AUDIO.ctx && _AUDIO.ctx.state === 'running' && !_AUDIO.dirty){
     _AUDIO.tone(880, 140);
     showToast('Töne aktiv');
     updateAudioBell();
     return;
   }
+  // Kanal tot, unterbrochen oder nach App-Wechsel verdächtig → synchron neu aufbauen
+  if(_AUDIO.ctx){ _AUDIO.dirty = false; _AUDIO.hardReset(); }
   _AUDIO.init();
   _AUDIO.unlockPing();
   if(_AUDIO.ctx && _AUDIO.ctx.state !== 'running'){
@@ -5569,4 +5590,3 @@ document.addEventListener('DOMContentLoaded', async ()=>{
 </script>
 </body>
 </html>
-
