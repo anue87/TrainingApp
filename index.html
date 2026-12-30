@@ -727,7 +727,7 @@ input:not([type="hidden"]), select, textarea { font-size: max(16px, 1em); }
 <body>
 <script>
 // ═══ AUDIO SYSTEM — iOS-sicher via Web Audio API + vorgerenderte Puffer ═══
-const BUILD_STAMP = '29.12.2026 · Übungsbilder';
+const BUILD_STAMP = '30.12.2026 · Garmin-Export';
 
 const _AUDIO = {
   ctx: null,
@@ -1212,6 +1212,7 @@ function playSound(id){
       <div style="display:flex;flex-direction:column;gap:10px;">
         <button class="btn btn-ghost btn-full" onclick="exportData()">Daten exportieren (JSON)</button>
         <button class="btn btn-ghost btn-full" onclick="importData()">Daten importieren (JSON)</button>
+        <button class="btn btn-ghost btn-full" onclick="exportAllFit()">Alle Krafttrainings für Garmin (FIT, ZIP)</button>
         <button class="btn btn-danger btn-full" onclick="clearAllData()">Alle Daten löschen</button>
       </div>
     </div>
@@ -3618,7 +3619,7 @@ function warmupSetDone(){
   const _wEl=document.getElementById('inp-weight');
   const w=_wEl?_wEl.value:'';
   const r=document.getElementById('inp-reps').value;
-  AS.doneSets.push({exIdx:AS.exIdx,weight:parseFloat(w)||null,band:(ex&&ex.unit==='band'?(AS._band||null):null),reps:parseInt(r)||0,rir:'WU',isWarmup:true});
+  AS.doneSets.push({exIdx:AS.exIdx,weight:parseFloat(w)||null,band:(ex&&ex.unit==='band'?(AS._band||null):null),reps:parseInt(r)||0,rir:'WU',isWarmup:true,t:Date.now()});
   const phase=getWarmupPhase(AS.exIdx);
   AS.warmupSetsPhase[AS.exIdx]=phase+1;
   // Short pause: 30 sek nach 1 WU-Satz, 45 sek nach erstem von zwei
@@ -3801,7 +3802,7 @@ function addExtraCluster(){
 function finishClusterSet(){
   const ex=AS.exercises[AS.exIdx];
   const totalReps=AS.clusterRepsLog.reduce((a,b)=>a+b,0);
-  AS.doneSets.push({exIdx:AS.exIdx,weight:null,band:(ex&&ex.unit==='band'?(AS._band||null):null),reps:AS.clusterRepsLog.join('+')+'='+totalReps,rir:''});
+  AS.doneSets.push({exIdx:AS.exIdx,weight:null,band:(ex&&ex.unit==='band'?(AS._band||null):null),reps:AS.clusterRepsLog.join('+')+'='+totalReps,rir:'',t:Date.now()});
   AS.clusterCount=0;AS.clusterRepsLog=[];
   if(ssPartnerIdx(AS.exIdx)>=0){ afterWorkSet(); return; }
   const settings=getSettings();
@@ -3959,7 +3960,7 @@ function setDone(){
   const _bandUsed = (ex.unit==='band') ? (AS._band||null) : null;
 
   const repsToLog=parseInt(r)||0;
-  AS.doneSets.push({exIdx:AS.exIdx,weight:parseFloat(w)||null,band:_bandUsed,reps:repsToLog,rir:_isWU?'WU':rir,isWarmup:_isWU});
+  AS.doneSets.push({exIdx:AS.exIdx,weight:parseFloat(w)||null,band:_bandUsed,reps:repsToLog,rir:_isWU?'WU':rir,isWarmup:_isWU,t:Date.now()});
   AS._markWarmup=false;
 
   // Aufwärmsätze wechseln nie in den Supersatz
@@ -4292,6 +4293,7 @@ function uniSideDone(){
       reps:(AS._uniLeft?.reps||0)+'/'+r+(_diff?' (L/R · R '+_wR+'kg)':' (L/R)'),
       rir:rir,
       isUnilateral:true,
+      t:Date.now(),
     });
     AS._uniSide='links';
     AS._uniLeft=null;
@@ -4575,7 +4577,7 @@ async function finishSession(){
     const workOnly=sets.filter(s=>!s.isWarmup);
     if(sets.length>0)exercises.push({
       name:ex.name,unit:ex.unit||'kg',
-      sets:sets.map(s=>({weight:s.weight,band:s.band||null,reps:s.reps,rir:s.rir,isWarmup:s.isWarmup||false})),
+      sets:sets.map(s=>({weight:s.weight,band:s.band||null,reps:s.reps,rir:s.rir,isWarmup:s.isWarmup||false,t:s.t})),
       workSets:workOnly.map(s=>({weight:s.weight,band:s.band||null,reps:s.reps,rir:s.rir}))
     });
   });
@@ -4583,7 +4585,7 @@ async function finishSession(){
   const data=getData();
   const _newId=finishId;
   data.sessions=data.sessions.filter(s=>s.id!==finishId);
-  data.sessions.push({id:_newId,type:AS.type,date:localDateStr(),notes,exercises,durationMin:Math.floor(AS.elapsedSeconds/60),isDeload:AS.deloadMode});
+  data.sessions.push({id:_newId,type:AS.type,date:localDateStr(),notes,exercises,durationMin:Math.floor(AS.elapsedSeconds/60),startMs:AS._startMs,isDeload:AS.deloadMode});
   if(!await saveData(data))throw new Error('Speicherfehler');
   document.getElementById('session-overlay').classList.remove('open');
   clearPersistedAS();
@@ -4927,6 +4929,9 @@ function showSessionDetail(id){
     html+=`<button class="btn btn-primary btn-full" style="margin-bottom:10px;" onclick="let _el=this;while(_el&&!_el.style?.zIndex)_el=_el.parentElement;if(_el)_el.remove();analyseSession(${s.id})">✦ KI-Auswertung & Gewichtsempfehlung</button>`;
   }
 
+  if(!isCardioDetail&&s.exercises&&s.exercises.length>0){
+    html+=`<button class="btn btn-full" style="margin-bottom:10px;background:var(--surface2);color:var(--text);" onclick="exportFit(${s.id})">Für Garmin exportieren (FIT)</button>`;
+  }
   html+=`<button class="btn btn-full" style="margin-bottom:10px;background:var(--surface2);color:var(--text);" onclick="editSession(${s.id})">✎ Session bearbeiten</button>`;
   html+=`<button class="btn btn-danger btn-full" style="margin-top:4px;" onclick="deleteSession(${s.id})">Session löschen</button>`;
 
@@ -5639,6 +5644,198 @@ function renderBodyChart(){
   if(chartInstances['body-chart'])chartInstances['body-chart'].destroy();
   const ctx=document.getElementById('body-chart').getContext('2d');
   chartInstances['body-chart']=new OfflineChart(ctx,{type:'line',data:{labels:stats.map(s=>new Date(s.date).toLocaleDateString('de-DE',{day:'numeric',month:'short'})),datasets:[{label:'Gewicht',data:stats.map(s=>s.weight),borderColor:chartAccent(),borderWidth:2,tension:.3,pointRadius:3,yAxisID:'y'},{label:'KFA %',data:stats.map(s=>s.kfa),borderColor:chartAmber(),borderWidth:2,tension:.3,pointRadius:3,yAxisID:'y1'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:chartTipBody(),font:{size:11}}},tooltip:{backgroundColor:chartTipBg(),titleColor:chartTipText(),bodyColor:chartTipBody()}},scales:{x:{grid:{color:chartGrid()},ticks:{color:chartTick(),font:{size:10}}},y:{position:'left',grid:{color:chartGrid()},ticks:{color:chartAccent(),font:{size:10},callback:v=>v+'kg'}},y1:{position:'right',grid:{drawOnChartArea:false},ticks:{color:chartAmber(),font:{size:10},callback:v=>v+'%'}}}}});
+}
+
+// ═══ GARMIN-EXPORT (FIT) ═══
+// Schreibt Krafttrainings als FIT-Aktivität: Übungen, Sätze, Wdh., Gewichte, Pausen.
+// Zuordnung interner Name → [Garmin-Kategorie, Garmin-Übung] (Nummern aus dem Garmin-FIT-Profil).
+const FIT_EX = {
+  'Back Squat':[28,6],'Front Squat':[28,8],'Bulgarian SS':[17,18],'RDL':[8,23],'Hip Thrust':[10,1],
+  'Waden einbeinig':[1,15],'TRX Hamstring Curls':[49,7],'KB Swings':[10,23],
+  'Flat Bankdrücken':[0,1],'Incline DB Press':[0,9],'Incline Flys':[9,3],'DB Floor Press':[0,7],
+  'DB OHP':[24,15],'Liegestütze':[22,77],'Ring Dips':[14,17],
+  'Chin-ups':[21,39],'Chin-ups (Ringe)':[21,36],'Chin-ups gewichtet (Ringe)':[21,37],
+  'Einarm. Rudern':[23,13],'Chest Supp. Row':[23,40],'Pendlay Row':[23,45],'Facepulls':[23,5],
+  'Reverse Fly vorgebeugt (Band)':[9,15],'Außenrotation liegend':[25,22],
+  'LH-Curls':[7,3],'Hammer Curls':[7,16],'Preacher Curls':[7,19],'Konzentrationscurls':[7,44],
+  'French Press':[30,13],'French Press liegend':[30,13],'Kabel Trizeps':[30,39],
+  'Kabel Pushdown einarmig (Untergriff)':[30,17],'TRX Trizeps-Press':[49,33],
+  'Cable Crunches':[6,1],'Pallof Press':[5,99],'Hollow Hold':[6,24],'L-Sit':[5,88],
+  'Deadlift':[8,0],'Bent-Over Row':[23,46],'Single-Leg RDL':[8,14],'Goblet Squat':[28,37],
+  'Reverse Lunge':[17,82],'Step-up':[28,32],'Pull-up':[21,38],'Ring Row':[23,44],
+  'Lat Pulldown':[21,13],'Straight-Arm Pulldown':[21,20],'Ring Push-up':[22,75],'Pike Push-up':[22,84],
+  'Lateral Raise':[14,34],'Wall Handstand':[25,null],'Tuck Front Lever':[5,20],'Hanging Leg Raise':[16,1],
+  'Plank':[19,43],'Side Plank':[19,66],'Ring Fallout':[49,23],'Farmer Carry':[3,7],
+};
+// Bei Zusatzgewicht die Variante „mit Gewicht“
+const FIT_EX_KG = {
+  'Chin-ups':[21,41],'Chin-ups (Ringe)':[21,37],'Pull-up':[21,24],'Liegestütze':[22,40],'Ring Push-up':[22,76],
+  'Ring Dips':[14,18],'Waden einbeinig':[1,16],'Hanging Leg Raise':[16,2],'Plank':[19,117],'Side Plank':[19,67],
+};
+// Eigene Übungen: grobe Kategorie über Stichwörter, sonst „unbekannt“
+const FIT_WORDS = [
+  [/beinheben|leg raise|knieheben|knee raise/,16],[/bein ?curl|leg curl|hamstring curl/,15],[/klimmz|chin|pull-?up|latzug|pulldown/,21],
+  [/bulgar|ausfallschritt|lunge/,17],[/kniebeuge|squat|beinpresse|leg press|beinstrecker/,28],[/kreuzheben|deadlift|rdl/,8],
+  [/hip thrust|glute|swing/,10],[/wade|calf/,1],[/liegest|push-?up/,22],[/trizeps|triceps|french|pushdown|dip/,30],
+  [/schulterdr|overhead|ohp|military/,24],[/bank|bench|floor press|brustpresse/,0],[/rudern|row|face ?pull/,23],[/curl|bizeps/,7],
+  [/flieg|fly/,9],[/seitheben|frontheben|raise/,14],[/plank|stütz/,19],[/crunch|sit-?up/,6],[/carry|farmer/,3],
+];
+function fitExercise(name,weighted){
+  const k=exKey(name), hit=(weighted&&FIT_EX_KG[k])||(Object.prototype.hasOwnProperty.call(FIT_EX,k)?FIT_EX[k]:null);
+  if(hit) return hit;
+  const l=(k+' '+exFull(k)).toLowerCase(), w=FIT_WORDS.find(([re])=>re.test(l));
+  return [w?w[1]:65534,null];
+}
+
+// Einen Log.seT-Satz in Garmin-Sätze zerlegen. Links/Rechts wird zu zwei Sätzen, Cluster zur Summe.
+function fitSets(ex,st){
+  const kg=typeof st.weight==='number'?st.weight:parseFloat(String(st.weight==null?'':st.weight).replace(',','.'))||null;
+  const raw=String(st.reps==null?'':st.reps), hold=ex.unit==='sek';
+  const uni=raw.match(/^\s*(\d+)\s*\/\s*(\d+)/);
+  let parts;
+  if(uni){
+    const r=raw.match(/R\s*·\s*([\d.,]+)\s*kg/);
+    parts=[{n:+uni[1],kg},{n:+uni[2],kg:r?parseFloat(r[1].replace(',','.')):kg}];
+  }else{
+    const sum=raw.match(/=\s*(\d+)/), one=raw.match(/\d+/);
+    parts=[{n:sum?+sum[1]:(one?+one[0]:0),kg}];
+  }
+  return parts.filter(p=>p.n>0).map(p=>({name:ex.name,kg:p.kg,reps:hold?null:p.n,work:hold?p.n:Math.min(120,5+p.n*3)}));
+}
+
+// Zeitplan: echte Satz-Zeiten, falls gespeichert — sonst gleichmäßig über die Trainingsdauer verteilt.
+function fitTimeline(s){
+  const dayMs=864e5, items=[];
+  (s.exercises||[]).forEach(ex=>(ex.sets||[]).forEach(st=>{const p=fitSets(ex,st);if(p.length)items.push({t:st.t||null,parts:p});}));
+  if(!items.length) return null;
+  let end=Number(s.id), shift=0;
+  const day=String(s.date||'').slice(0,10);
+  if(!(end>1420070400000&&end<4102444800000)) end=new Date((day||localDateStr())+'T12:00:00').getTime();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(day)&&localDateStr(new Date(end))!==day){
+    const d=new Date(end),[y,m,dd]=day.split('-').map(Number);
+    shift=new Date(y,m-1,dd,d.getHours(),d.getMinutes(),d.getSeconds()).getTime()-end; end+=shift;
+  }
+  const exact=!!s.startMs&&items.every(i=>i.t);
+  let start; const sets=[];
+  if(exact){
+    items.sort((a,b)=>a.t-b.t);
+    start=s.startMs+shift;
+    const last=items.at(-1).t+shift;
+    if(end-last>18e5) end=last+6e4;           // vergessen zu beenden
+    end=Math.max(end,last);
+    let prev=start;
+    items.forEach(i=>{
+      let e=i.t+shift; const out=[];
+      for(let j=i.parts.length-1;j>=0;j--){const p=i.parts[j];out.unshift({...p,a:e-p.work*1000,b:e});e-=p.work*1000+20000;}
+      out.forEach(p=>{p.a=Math.max(prev,p.a);p.b=Math.max(p.a+1000,p.b);prev=p.b;sets.push(p);});
+    });
+    end=Math.max(end,prev);
+  }else{
+    const flat=items.flatMap(i=>i.parts), work=flat.reduce((x,p)=>x+p.work,0);
+    const dur=s.durationMin>0?s.durationMin*60:work+flat.length*90;
+    const f=work>dur*.8?dur*.8/work:1, rest=Math.max(0,dur-work*f)/flat.length;
+    start=end-dur*1000; let c=start;
+    flat.forEach(p=>{const b=c+p.work*f*1000;sets.push({...p,a:c,b});c=b+rest*1000;});
+  }
+  return {start,end,sets,exact};
+}
+
+const _FIT_T={u8:[2,1],en:[0,1],u16:[0x84,2],u32:[0x86,4],u32z:[0x8C,4],s:[7,0]};
+class FitWriter{
+  constructor(){this.b=[];this.sig='';}
+  // fields: [Feldnummer, Typ, Wert]; null-Werte entfallen
+  msg(num,fields){
+    const f=fields.filter(x=>x[2]!=null).map(([n,t,v])=>{
+      if(t!=='s') return [n,_FIT_T[t][0],_FIT_T[t][1],v];
+      let u=new TextEncoder().encode(v).slice(0,120); while(u.length&&(new TextDecoder().decode(u).endsWith('\ufffd')))u=u.slice(0,-1);
+      return [n,7,u.length+1,u];
+    });
+    const def=[0x40,0,0,num&255,num>>8,f.length]; f.forEach(([n,t,z])=>def.push(n,z,t));
+    const sig=def.join(); if(sig!==this.sig){this.b.push(...def);this.sig=sig;}
+    this.b.push(0);
+    f.forEach(([n,t,z,v])=>{ if(t===7){this.b.push(...v,0);return;} let x=Math.round(v)>>>0; for(let i=0;i<z;i++){this.b.push(x&255);x>>>=8;} });
+  }
+  static crc(a){
+    const T=[0,0xCC01,0xD801,0x1400,0xF001,0x3C00,0x2800,0xE401,0xA001,0x6C00,0x7800,0xB401,0x5000,0x9C01,0x8801,0x4400];
+    let c=0; for(const x of a){let t=T[c&15];c=(c>>4)&0xFFF;c^=t^T[x&15];t=T[c&15];c=(c>>4)&0xFFF;c^=t^T[(x>>4)&15];} return c;
+  }
+  file(){
+    const n=this.b.length, h=[14,0x20,21195&255,21195>>8,n&255,(n>>8)&255,(n>>16)&255,n>>>24,0x2E,0x46,0x49,0x54];
+    const hc=FitWriter.crc(h), all=[...h,hc&255,hc>>8,...this.b], c=FitWriter.crc(all);
+    return new Uint8Array([...all,c&255,c>>8]);
+  }
+}
+
+function sessionToFit(s){
+  const tl=fitTimeline(s); if(!tl) return null;
+  const T=ms=>Math.round(ms/1000)-631065600, w=new FitWriter();
+  const t0=T(tl.start), t1=Math.max(T(tl.end),t0+1), dur=(t1-t0)*1000;
+  const title=sessDisplayName(s.type)+(s.isDeload?' · Deload':'');
+  w.msg(0,[[0,'en',4],[1,'u16',255],[2,'u16',1],[3,'u32z',(Number(s.id)%4294967295)||1],[4,'u32',t0],[8,'s','Log.seT']]);
+  w.msg(12,[[0,'en',10],[1,'en',20],[3,'s',title]]);
+  const sets=tl.sets.map(p=>({...p,ex:fitExercise(p.name,p.kg>0)})), seen=new Set();
+  sets.forEach(p=>{const k=p.ex.join()+(p.ex[1]==null?p.name:'');if(seen.has(k))return;
+    w.msg(264,[[254,'u16',seen.size],[0,'u16',p.ex[0]],[1,'u16',p.ex[1]],[2,'s',exDe(p.name)]]);seen.add(k);});
+  w.msg(21,[[253,'u32',t0],[0,'en',0],[1,'en',0],[3,'u32',0]]);
+  w.msg(20,[[253,'u32',t0]]);
+  let i=0;
+  sets.forEach((p,j)=>{
+    const a=T(p.a), b=Math.max(T(p.b),a+1), next=j+1<sets.length?T(sets[j+1].a):b;
+    w.msg(225,[[254,'u32',b],[6,'u32',a],[0,'u32',(b-a)*1000],[5,'u8',1],[7,'u16',p.ex[0]],[8,'u16',p.ex[1]],
+      [3,'u16',p.reps],[4,'u16',p.kg>0?p.kg*16:null],[9,'u16',p.kg>0?1:null],[10,'u16',i++]]);
+    if(next>b) w.msg(225,[[254,'u32',next],[6,'u32',b],[0,'u32',(next-b)*1000],[5,'u8',0],[10,'u16',i++]]);
+  });
+  w.msg(20,[[253,'u32',t1]]);
+  w.msg(21,[[253,'u32',t1],[0,'en',0],[1,'en',4],[3,'u32',0]]);
+  w.msg(19,[[254,'u16',0],[253,'u32',t1],[2,'u32',t0],[7,'u32',dur],[8,'u32',dur],[0,'en',9],[1,'en',1],[25,'en',10],[39,'en',20]]);
+  w.msg(18,[[254,'u16',0],[253,'u32',t1],[2,'u32',t0],[7,'u32',dur],[8,'u32',dur],[0,'en',8],[1,'en',1],[5,'en',10],[6,'en',20],[25,'u16',0],[26,'u16',1]]);
+  w.msg(34,[[253,'u32',t1],[0,'u32',dur],[1,'u16',1],[2,'en',0],[3,'en',26],[4,'en',1],[5,'u32',t1-new Date(tl.end).getTimezoneOffset()*60]]);
+  return w.file();
+}
+function fitFileName(s){
+  const l=sessDisplayName(s.type).normalize('NFKD').replace(/[^\w]+/g,'-').replace(/^-+|-+$/g,'')||'Training';
+  return String(s.date||'').slice(0,10)+'_'+l+'_'+String(s.id).slice(-5)+'.fit';
+}
+
+// ZIP ohne Kompression, damit alle Trainings in einem Rutsch exportierbar sind
+function zipStore(files){
+  const tab=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0;});
+  const crc=u=>{let c=~0;for(const x of u)c=tab[(c^x)&255]^(c>>>8);return ~c>>>0;};
+  const le=(v,n)=>Array.from({length:n},(_,i)=>(v>>>(8*i))&255), out=[], cd=[]; let off=0, cdLen=0;
+  files.forEach(({name,data})=>{
+    const nm=[...new TextEncoder().encode(name)], meta=[...le(20,2),...le(0x800,2),...le(0,2),...le(0,2),...le(0x5C21,2),...le(crc(data),4),...le(data.length,4),...le(data.length,4),...le(nm.length,2),...le(0,2)];
+    const h=new Uint8Array([0x50,0x4B,3,4,...meta,...nm]); out.push(h,data);
+    const c=new Uint8Array([0x50,0x4B,1,2,...le(20,2),...meta,...le(0,2),...le(0,2),...le(0,2),...le(0,4),...le(off,4),...nm]); cd.push(c); cdLen+=c.length; off+=h.length+data.length;
+  });
+  return new Blob([...out,...cd,new Uint8Array([0x50,0x4B,5,6,0,0,0,0,...le(files.length,2),...le(files.length,2),...le(cdLen,4),...le(off,4),0,0])],{type:'application/zip'});
+}
+
+async function shareOrDownload(blob,name){
+  // Teilen-Menü nur auf Touch-Geräten; am Rechner direkt herunterladen
+  if(navigator.maxTouchPoints>0&&navigator.canShare){
+    try{
+      const file=new File([blob],name,{type:blob.type});
+      if(navigator.canShare({files:[file]})){await navigator.share({files:[file]});return;}
+    }catch(e){ if(e&&e.name==='AbortError') return; }
+  }
+  const a=document.createElement('a'),url=URL.createObjectURL(blob);
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function exportFit(id){
+  const s=getData().sessions.find(x=>x.id==id); let f=null;
+  try{ f=s&&sessionToFit(s); }catch(e){ console.error(e); }
+  if(!f){ showToast('Keine Sätze zum Exportieren'); return; }
+  return shareOrDownload(new Blob([f],{type:'application/octet-stream'}),fitFileName(s));
+}
+function exportAllFit(){
+  const files=[]; let bad=0;
+  getData().sessions.forEach(s=>{
+    if(isCardioSessionType(s.type)) return;
+    try{ const f=sessionToFit(s); if(f) files.push({name:fitFileName(s),data:f}); }catch(e){ console.error(e); bad++; }
+  });
+  if(!files.length){ showToast('Keine Krafttrainings vorhanden'); return; }
+  showToast(files.length+' Trainings exportiert'+(bad?' · '+bad+' fehlerhaft':''));
+  return shareOrDownload(zipStore(files),'logset_garmin_'+localDateStr()+'.zip');
 }
 
 function exportData(){
